@@ -38,40 +38,59 @@ import { PlayerProfile, PanelType, AnimeTheme, Team, Notification, ShopItem, Tic
 import { INITIAL_PROFILE, MOCK_TEAMS, MOCK_NOTIFICATIONS, MOCK_TICKETS, MOCK_ORDERS, UPCOMING_TOURNAMENTS, SHOP_ITEMS, MOCK_STREAMS, BLOG_POSTS, MATCH_FIXTURES, MOCK_HALL_OF_FAME } from './mockData.ts';
 import { LogoComponent, NavButton, DropdownItem, MoreMenuItem, SectionLoader } from './components.tsx';
 import LobbyPanel from './LobbyPanel.tsx';
-import TeamsPanel from './TeamsPanel.tsx';
-import NotificationsPanel from './NotificationsPanel.tsx';
-import ProfilePanel, { getDecorationClass } from './ProfilePanel.tsx';
-import TournamentsPanel from './TournamentsPanel.tsx';
-import StorePanel from './StorePanel.tsx';
-import EncyclopediaPanel from './EncyclopediaPanel.tsx';
-import HallOfFamePanel from './HallOfFamePanel.tsx';
-import AuthPanel from './AuthPanel.tsx';
-import ChatPanel from './ChatPanel.tsx';
-import PvPPanel from './PvPPanel.tsx';
-import AboutPanel from './AboutPanel.tsx';
-import OrganizerPanel from './OrganizerPanel.tsx';
-import StreamingPanel from './StreamingPanel.tsx';
-import BlogPanel from './BlogPanel.tsx';
-import FixturesPanel from './FixturesPanel.tsx';
 import LandingPanel from './LandingPanel.tsx';
-import SystemAdminPanel from './admin/SystemAdminPanel.tsx';
 import { api } from './apiClient.ts';
-import { EncartoArena } from './game/EncartoArena.tsx';
-import { ArenaGameHub } from './ArenaGameHub.tsx';
 import { StardustBackground } from './StardustBackground.tsx';
 import { AnimatedBalance } from './AnimatedBalance.tsx';
 import { MobileNav } from './MobileNav.tsx';
 import { DesktopSidebar } from './DesktopSidebar.tsx';
-import { DigitalPasses } from './DigitalPasses.tsx';
+import { getOrCreateGuestProfile } from './guestManager.ts';
+import { SettingsModal } from './components/SettingsModal.tsx';
+import { ErrorBoundary } from './components/ErrorBoundary.tsx';
+import { juice } from './utils/juice.ts';
+
+// Lazy-load secondary panels & ArenaGameHub for ultra-fast initial load (<150KB gzipped)
+const ArenaGameHub = React.lazy(() => import('./ArenaGameHub.tsx').then(m => ({ default: m.ArenaGameHub })));
+const TeamsPanel = React.lazy(() => import('./TeamsPanel.tsx'));
+const NotificationsPanel = React.lazy(() => import('./NotificationsPanel.tsx'));
+const ProfilePanel = React.lazy(() => import('./ProfilePanel.tsx'));
+const TournamentsPanel = React.lazy(() => import('./TournamentsPanel.tsx'));
+const StorePanel = React.lazy(() => import('./StorePanel.tsx'));
+const HallOfFamePanel = React.lazy(() => import('./HallOfFamePanel.tsx'));
+const AuthPanel = React.lazy(() => import('./AuthPanel.tsx'));
+const ChatPanel = React.lazy(() => import('./ChatPanel.tsx'));
+const PvPPanel = React.lazy(() => import('./PvPPanel.tsx'));
+const AboutPanel = React.lazy(() => import('./AboutPanel.tsx'));
+const OrganizerPanel = React.lazy(() => import('./OrganizerPanel.tsx'));
+const StreamingPanel = React.lazy(() => import('./StreamingPanel.tsx'));
+const BlogPanel = React.lazy(() => import('./BlogPanel.tsx'));
+const FixturesPanel = React.lazy(() => import('./FixturesPanel.tsx'));
+const SystemAdminPanel = React.lazy(() => import('./admin/SystemAdminPanel.tsx'));
+const DigitalPasses = React.lazy(() => import('./DigitalPasses.tsx').then(m => ({ default: m.DigitalPasses })));
 
 const DEFAULT_PLACEHOLDER_AVATAR = 'https://api.dicebear.com/7.x/avataaars/svg?seed=EncartoVeteran';
 
 const App: React.FC = () => {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [showAuth, setShowAuth] = useState(false);
+  const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register'>('login');
+  const [guestProfile, setGuestProfile] = useState(() => getOrCreateGuestProfile());
+  const [guestModeActive, setGuestModeActive] = useState(false);
+  const [guestLaunchConfig, setGuestLaunchConfig] = useState<any>(null);
+
   const [activePanel, setActivePanel] = useState<PanelType>(PanelType.MAIN);
   const [theme, setTheme] = useState<AnimeTheme>('mha');
-  const [profile, setProfile] = useState<PlayerProfile>({ ...INITIAL_PROFILE, isSystemAdmin: true });
+  const [profile, setProfile] = useState<PlayerProfile>(() => {
+    const gp = getOrCreateGuestProfile();
+    return {
+      ...INITIAL_PROFILE,
+      name: gp.gamertag,
+      exp: gp.exp,
+      rank: gp.rank,
+      balance: gp.balance,
+      isSystemAdmin: false,
+    };
+  });
   const [teams, setTeams] = useState<Team[]>(MOCK_TEAMS);
   const [notifications, setNotifications] = useState<Notification[]>(MOCK_NOTIFICATIONS);
   const [tickets, setTickets] = useState<Ticket[]>(MOCK_TICKETS);
@@ -87,6 +106,9 @@ const App: React.FC = () => {
   const [showDropdown, setShowDropdown] = useState(false);
   const [showMoreMenu, setShowMoreMenu] = useState(false);
   const [showHeaderNotifications, setShowHeaderNotifications] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
+  const [dataSaverActive, setDataSaverActive] = useState(() => juice.getSettings().dataSaver);
+  const [isMatchRunning, setIsMatchRunning] = useState(false);
   const [loadingPanels, setLoadingPanels] = useState<Record<string, boolean>>({});
   const [adminBackdoor, setAdminBackdoor] = useState(false);
   
@@ -128,6 +150,32 @@ const App: React.FC = () => {
   }, [theme]);
 
   useEffect(() => {
+    return juice.subscribe(() => {
+      setDataSaverActive(juice.getSettings().dataSaver);
+    });
+  }, []);
+
+  // Support ?autostart=1 to launch directly into a guest bot match
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('autostart') === '1') {
+        setGuestLaunchConfig({
+          gameId: 'encarto-mecha-strike',
+          mode: 'BOT_DUEL',
+          difficulty: 'NORMAL',
+          botCount: 1,
+        });
+        setGuestModeActive(true);
+        setActivePanel(PanelType.ARENA);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    const hasSession = localStorage.getItem('encarto_has_session') === 'true';
+    if (!hasSession) return;
+
     api.getMe().then((res) => {
       if (res.user) {
         const u = res.user;
@@ -160,8 +208,10 @@ const App: React.FC = () => {
           selectedTheme: (u.profile?.selectedTheme as AnimeTheme) || theme,
         });
         setIsLoggedIn(true);
+      } else {
+        localStorage.removeItem('encarto_has_session');
       }
-    });
+    }).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -209,6 +259,7 @@ const App: React.FC = () => {
       setProfile(newProfile);
       setEditFields({ ...newProfile, password: '', selectedTheme: theme });
     }
+    localStorage.setItem('encarto_has_session', 'true');
     setIsLoggedIn(true);
     setShowAuth(false);
     if (adminBackdoor) {
@@ -267,6 +318,7 @@ const App: React.FC = () => {
     } catch (err) {
       console.error('Logout error:', err);
     }
+    localStorage.removeItem('encarto_has_session');
     setIsLoggedIn(false);
     setShowDropdown(false);
   };
@@ -360,7 +412,22 @@ const App: React.FC = () => {
   };
 
   const handlePlayGame = (game: GameCardItem) => {
-    if (game.playableType === 'arena' || game.playableType === 'chess' || game.playableType === 'racing' || game.playableType === 'bike' || game.playableType === 'checkers') {
+    const gameIdMap: Record<string, string> = {
+      arena: 'encarto-mecha-strike',
+      bike: 'cyber-stunt-bike',
+      racing: 'neon-hypercar-gp',
+      chess: 'quantum-cyber-chess',
+      checkers: 'cyber-checkers-strike',
+    };
+    const mappedGameId = game.playableType ? gameIdMap[game.playableType] : undefined;
+    if (mappedGameId) {
+      setGuestLaunchConfig({
+        gameId: mappedGameId,
+        mode: 'BOT_DUEL',
+        difficulty: 'NORMAL',
+        botCount: 1,
+        timestamp: Date.now(),
+      });
       setActivePanel(PanelType.ARENA);
     } else {
       setActivePanel(PanelType.TOURNAMENTS);
@@ -432,33 +499,64 @@ const App: React.FC = () => {
     }));
   };
 
-  if (!isLoggedIn) {
+  const handleStartQuickBotMatch = (launchOptions?: any) => {
+    setGuestLaunchConfig(launchOptions || {
+      gameId: 'encarto-mecha-strike',
+      mode: 'BOT_DUEL',
+      difficulty: 'NORMAL',
+      botCount: 1,
+    });
+    setGuestModeActive(true);
+    setActivePanel(PanelType.ARENA);
+  };
+
+  const handleClaimAccount = () => {
+    setAuthInitialMode('register');
+    setShowAuth(true);
+  };
+
+  if (!isLoggedIn && !guestModeActive) {
     if (showAuth) {
       return (
-        <AuthPanel 
-          onAuthSuccess={handleAuthSuccess} 
-          onCancel={() => setShowAuth(false)} 
-        />
+        <ErrorBoundary>
+          <React.Suspense fallback={<SectionLoader message="Loading Auth Terminal..." />}>
+            <AuthPanel 
+              onAuthSuccess={handleAuthSuccess} 
+              onCancel={() => setShowAuth(false)} 
+              initialMode={authInitialMode}
+              initialUsername={guestProfile.gamertag}
+            />
+          </React.Suspense>
+        </ErrorBoundary>
       );
     }
     return (
-      <LandingPanel 
-        onEnter={() => setShowAuth(true)} 
-        onAdminAccess={() => { 
-          setAdminBackdoor(true);
-          setShowAuth(true);
-        }} 
-        onDemoLogin={async (role = 'player') => {
-          try {
-            const res = await api.loginDemo(role === 'admin' ? 'admin' : 'pilot');
-            if (res.user) {
-              handleAuthSuccess(res.user);
+      <ErrorBoundary>
+        <LandingPanel 
+          onEnter={() => {
+            setGuestModeActive(true);
+            setActivePanel(PanelType.MAIN);
+          }} 
+          onPlayNow={handleStartQuickBotMatch}
+          onOpenSettings={() => setShowSettings(true)}
+          onAdminAccess={() => { 
+            setAdminBackdoor(true);
+            setAuthInitialMode('login');
+            setShowAuth(true);
+          }} 
+          onDemoLogin={async (role = 'player') => {
+            try {
+              const res = await api.loginDemo(role === 'admin' ? 'admin' : 'pilot');
+              if (res.user) {
+                handleAuthSuccess(res.user);
+              }
+            } catch (e) {
+              console.error('Demo login error:', e);
             }
-          } catch (e) {
-            console.error('Demo login error:', e);
-          }
-        }}
-      />
+          }}
+        />
+        <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} />
+      </ErrorBoundary>
     );
   }
 
@@ -467,15 +565,15 @@ const App: React.FC = () => {
   const myTeam = profile.teamId ? teams.find(t => t.id === profile.teamId) || null : null;
   const hasOrganizerRole = profile.ownedItems.includes('role-organizer');
 
-  const handleMobileTabSelect = (tab: 'arena' | 'tournaments' | 'squad' | 'wallet' | 'more') => {
-    if (tab === 'arena') {
+  const handleMobileTabSelect = (tab: 'lobby' | 'arena' | 'tournaments' | 'wallet' | 'more') => {
+    if (tab === 'lobby') {
+      setActivePanel(PanelType.MAIN);
+      setShowMoreMenu(false);
+    } else if (tab === 'arena') {
       setActivePanel(PanelType.ARENA);
       setShowMoreMenu(false);
     } else if (tab === 'tournaments') {
       setActivePanel(PanelType.TOURNAMENTS);
-      setShowMoreMenu(false);
-    } else if (tab === 'squad') {
-      setActivePanel(PanelType.TEAMS);
       setShowMoreMenu(false);
     } else if (tab === 'wallet') {
       setActivePanel(PanelType.ADMIN);
@@ -498,15 +596,15 @@ const App: React.FC = () => {
       <StardustBackground />
       
       {/* Top Navigation Bar with Glowing Light Purple / Neon Blue Esports Vibe */}
-      <header className={`px-4 sm:px-6 py-2.5 flex justify-between items-center glass-panel sticky top-0 z-[120] border-b border-purple-500/25 bg-[#0b0b2b]/90 backdrop-blur-xl shadow-[0_4px_30px_rgba(7,5,26,0.8)]`}>
-        <div className="flex items-center gap-3 cursor-pointer group" onClick={() => setActivePanel(PanelType.MAIN)}>
-          <LogoComponent />
-          <div>
-            <h1 className="anime-title text-xl sm:text-2xl tracking-wider uppercase flex items-center gap-2">
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-200 via-fuchsia-200 to-cyan-300 drop-shadow-[0_0_15px_rgba(192,132,252,0.7)]">
+      <header className={`px-2.5 sm:px-6 py-2 sm:py-2.5 flex justify-between items-center gap-2 glass-panel sticky top-0 z-[120] border-b border-purple-500/25 bg-[#0b0b2b]/90 backdrop-blur-xl shadow-[0_4px_30px_rgba(7,5,26,0.8)] w-full max-w-full ${isMatchRunning ? 'hidden' : ''}`}>
+        <div className="flex items-center gap-1.5 sm:gap-3 cursor-pointer group shrink-0 min-w-0" onClick={() => setActivePanel(PanelType.MAIN)}>
+          <LogoComponent className="w-7 h-7 sm:w-10 sm:h-10 shrink-0" />
+          <div className="min-w-0">
+            <h1 className="anime-title text-sm sm:text-2xl tracking-wider uppercase flex items-center gap-1.5 sm:gap-2">
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-200 via-fuchsia-200 to-cyan-300 drop-shadow-[0_0_15px_rgba(192,132,252,0.7)] truncate">
                 ENCARTO
               </span> 
-              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-purple-950/90 text-cyan-300 border border-purple-400/50 shadow-[0_0_12px_rgba(192,132,252,0.5)]">
+              <span className="hidden sm:inline-block text-[10px] font-mono px-2 py-0.5 rounded-full bg-purple-950/90 text-cyan-300 border border-purple-400/50 shadow-[0_0_12px_rgba(192,132,252,0.5)] shrink-0">
                 ESPORTS OS
               </span>
             </h1>
@@ -514,7 +612,7 @@ const App: React.FC = () => {
         </div>
 
         {/* Center / Right Control Cluster */}
-        <div className="flex items-center gap-2 sm:gap-3.5">
+        <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
           
           {/* Device Layout Mode Selector (Desktop / Mobile / Auto) */}
           <div className="hidden lg:flex items-center bg-[#070518]/90 p-1 rounded-xl border border-purple-500/30 text-xs font-bold shadow-[inset_0_1px_4px_rgba(0,0,0,0.6)]">
@@ -560,35 +658,52 @@ const App: React.FC = () => {
             onClick={() => { setActivePanel(PanelType.ADMIN); setProfileTab('wallet'); }} 
           />
 
-          {/* Hall of Fame quick button */}
+          {/* Hall of Fame quick button (hidden on mobile, accessible via bottom nav/profile) */}
           <button 
             onClick={() => setActivePanel(PanelType.HALL_OF_FAME)}
-            className={`p-2 rounded-full border transition-all cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center ${
+            className={`hidden sm:flex p-2 rounded-full border transition-all cursor-pointer min-h-[44px] min-w-[44px] items-center justify-center ${
               activePanel === PanelType.HALL_OF_FAME 
                 ? 'bg-purple-600/80 border-purple-400 text-cyan-200 shadow-[0_0_15px_rgba(168,85,247,0.5)]' 
                 : 'bg-purple-950/40 border-purple-500/25 text-purple-300 hover:text-cyan-200 hover:border-cyan-400/50'
             }`}
             title="Hall of Fame"
+            aria-label="Hall of Fame"
           >
             <BookOpen size={18} />
           </button>
 
+          {/* Settings & Data Saver quick button (hidden on mobile, accessible via More menu) */}
+          <button
+            type="button"
+            onClick={() => setShowSettings(true)}
+            className={`hidden sm:flex p-2 rounded-full border transition-all cursor-pointer min-h-[44px] min-w-[44px] items-center justify-center relative ${
+              dataSaverActive
+                ? 'bg-emerald-950/60 border-emerald-400/50 text-emerald-300'
+                : 'bg-purple-950/40 border-purple-500/25 text-purple-300 hover:text-cyan-200 hover:border-cyan-400/50'
+            }`}
+            title="Game Settings & Mobile Controls"
+            aria-label="Open Settings"
+          >
+            <Settings size={18} />
+          </button>
+
           {/* Notifications Bell */}
-          <div className="relative" ref={headerNotificationRef}>
+          <div className="relative shrink-0" ref={headerNotificationRef}>
             <button 
               onClick={() => setShowHeaderNotifications(!showHeaderNotifications)} 
-              className="p-2 bg-purple-950/40 rounded-full border border-purple-500/25 hover:border-cyan-400/40 hover:bg-purple-900/40 transition-all relative cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
+              className="w-9 h-9 sm:min-h-[44px] sm:min-w-[44px] p-1.5 sm:p-2 bg-purple-950/40 rounded-full border border-purple-500/25 hover:border-cyan-400/40 hover:bg-purple-900/40 transition-all relative cursor-pointer flex items-center justify-center"
               title="Notifications"
+              aria-label="Notifications"
             >
-              <Bell size={18} className="text-purple-300 hover:text-cyan-300" />
+              <Bell size={16} className="sm:w-[18px] sm:h-[18px] text-purple-300 hover:text-cyan-300" />
               {unreadNotificationsCount > 0 && (
-                <div className="absolute top-1 right-1 min-w-[18px] h-[18px] bg-gradient-to-r from-purple-600 to-cyan-500 rounded-full border-2 border-[#07051a] flex items-center justify-center px-1 shadow-[0_0_8px_rgba(56,189,248,0.8)]">
-                   <span className="text-[9px] font-black text-white">{unreadNotificationsCount}</span>
+                <div className="absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] sm:min-w-[18px] sm:h-[18px] bg-gradient-to-r from-purple-600 to-cyan-500 rounded-full border-2 border-[#07051a] flex items-center justify-center px-1 shadow-[0_0_8px_rgba(56,189,248,0.8)]">
+                   <span className="text-[8px] sm:text-[9px] font-black text-white">{unreadNotificationsCount}</span>
                 </div>
               )}
             </button>
             {showHeaderNotifications && (
-              <div className="absolute right-0 mt-3 w-80 glass-panel rounded-2xl border border-purple-500/40 shadow-2xl py-2 overflow-hidden animate-in slide-in-from-top-2 duration-200 z-[130]">
+              <div className="fixed left-3 right-3 top-14 sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-3 sm:w-80 glass-panel rounded-2xl border border-purple-500/40 shadow-2xl py-2 overflow-hidden animate-in slide-in-from-top-2 duration-200 z-[130]">
                 <div className="px-4 py-2 border-b border-purple-500/20 mb-1 flex justify-between items-center">
                   <p className="text-[10px] font-black text-cyan-300 uppercase tracking-widest">Recent Activity</p>
                   <button onClick={() => { setActivePanel(PanelType.NOTIFICATIONS); setShowHeaderNotifications(false); }} className="text-[8px] font-black text-purple-400 uppercase hover:text-white cursor-pointer">See All</button>
@@ -596,7 +711,7 @@ const App: React.FC = () => {
                 <div className="max-h-64 overflow-y-auto custom-scrollbar">
                   {notifications.slice(0, 5).map(n => (
                     <div key={n.id} className={`px-4 py-3 hover:bg-purple-950/30 border-b border-purple-500/15 last:border-0 ${!n.read ? 'bg-purple-900/20' : ''}`}>
-                      <p className={`text-[10px] font-bold text-white`}>{n.message}</p>
+                      <p className="text-[10px] font-bold text-white break-words">{n.message}</p>
                     </div>
                   ))}
                 </div>
@@ -607,26 +722,44 @@ const App: React.FC = () => {
           {/* Demo Pilot / Admin Pill */}
           {profile.id?.startsWith('demo-') && (
             <div className="hidden xl:flex items-center gap-2 px-3 py-1 bg-purple-950/60 border border-cyan-400/40 rounded-full shadow-[0_0_12px_rgba(6,182,212,0.3)]">
-              <span className="w-2 h-2 rounded-full bg-cyan-400 animate-pulse" />
+              <span className="w-2 h-2 rounded-full bg-cyan-400" />
               <span className="text-[10px] font-black text-cyan-200 tracking-wider uppercase font-mono">
                 {profile.role === 'ADMIN' ? 'DEMO COMMANDER' : 'DEMO PILOT'}
               </span>
             </div>
           )}
 
+          {/* Guest Mode Indicator & Quick Claim Account Button */}
+          {!isLoggedIn && (
+            <div className="hidden md:flex items-center gap-2">
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-cyan-950/70 border border-cyan-400/40 rounded-full text-xs font-bold text-cyan-200 shadow-[0_0_12px_rgba(6,182,212,0.2)]">
+                <span className="w-2 h-2 rounded-full bg-cyan-400" />
+                <span>Guest: <strong className="font-mono text-white">{guestProfile.gamertag}</strong></span>
+              </div>
+              <button
+                onClick={handleClaimAccount}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-[0_0_15px_rgba(6,182,212,0.35)] transition-all cursor-pointer min-h-[44px]"
+              >
+                <Zap size={13} className="text-yellow-300 fill-yellow-300" />
+                <span>Claim Account</span>
+              </button>
+            </div>
+          )}
+
           {/* Profile Dropdown with Glowing Ring Avatar */}
-          <div className="relative" ref={dropdownRef}>
+          <div className="relative shrink-0" ref={dropdownRef}>
             <button 
               onClick={() => setShowDropdown(!showDropdown)} 
-              className="flex items-center gap-1.5 group p-0.5 rounded-full hover:bg-purple-950/40 transition-all cursor-pointer min-h-[44px]"
+              className="flex items-center gap-1 group p-0.5 rounded-full hover:bg-purple-950/40 transition-all cursor-pointer min-h-[38px] min-w-[38px] sm:min-h-[44px] sm:min-w-[44px] justify-center"
+              aria-label="Profile Menu"
             >
-              <div className="w-10 h-10 rounded-full p-[2px] bg-gradient-to-tr from-[#a855f7] to-[#3b82f6] ring-2 ring-[#a855f7] shadow-[0_0_16px_#c084fc] group-hover:shadow-[0_0_24px_#c084fc] overflow-hidden flex items-center justify-center transition-all duration-300">
+              <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-full p-[2px] bg-gradient-to-tr from-[#a855f7] to-[#3b82f6] ring-2 ring-[#a855f7] shadow-[0_0_16px_#c084fc] group-hover:shadow-[0_0_24px_#c084fc] overflow-hidden flex items-center justify-center transition-all duration-300 shrink-0">
                 <img src={profile.avatar} alt="Profile" className="w-full h-full object-cover rounded-full" />
               </div>
-              <ChevronDown size={14} className={`text-purple-300 group-hover:text-cyan-300 transition-transform ${showDropdown ? 'rotate-180' : ''}`} />
+              <ChevronDown size={13} className={`text-purple-300 group-hover:text-cyan-300 transition-transform shrink-0 ${showDropdown ? 'rotate-180' : ''}`} />
             </button>
             {showDropdown && (
-              <div className="absolute right-0 mt-2 w-64 glass-panel rounded-2xl border border-purple-500/40 shadow-2xl py-2 overflow-hidden animate-in slide-in-from-top-2 duration-200 z-[130]">
+              <div className="absolute right-0 mt-2 w-60 sm:w-64 max-w-[calc(100vw-1.5rem)] glass-panel rounded-2xl border border-purple-500/40 shadow-2xl py-2 overflow-hidden animate-in slide-in-from-top-2 duration-200 z-[130]">
                 {profile.id?.startsWith('demo-') && (
                   <>
                     <div className="px-4 py-1.5 border-b border-purple-500/20 bg-cyan-950/30 flex items-center justify-between">
@@ -645,8 +778,10 @@ const App: React.FC = () => {
                   </>
                 )}
                 <div className="px-4 py-2 border-b border-purple-500/20 mb-1">
-                  <p className="text-[9px] font-black text-cyan-300 uppercase tracking-[0.2em]">Management</p>
+                  <p className="text-[9px] font-black text-cyan-300 uppercase tracking-[0.2em]">Quick Navigation</p>
                 </div>
+                <DropdownItem icon={<BookOpen size={16} />} label="Hall of Fame" onClick={() => { setActivePanel(PanelType.HALL_OF_FAME); setShowDropdown(false); }} />
+                <DropdownItem icon={<Settings size={16} />} label="System & Touch Settings" onClick={() => { setShowSettings(true); setShowDropdown(false); }} />
                 <DropdownItem icon={<UserIcon size={16} />} label="Profile Settings" onClick={() => { setActivePanel(PanelType.ADMIN); setProfileTab('identity'); setShowDropdown(false); }} />
                 <DropdownItem icon={<Settings size={16} />} label="Account Management" onClick={() => { setActivePanel(PanelType.ADMIN); setProfileTab('account'); setShowDropdown(false); }} />
                 <DropdownItem icon={<Wallet size={16} />} label="Wallet & Billing" onClick={() => { setActivePanel(PanelType.ADMIN); setProfileTab('wallet'); setShowDropdown(false); }} />
@@ -655,7 +790,14 @@ const App: React.FC = () => {
                 <DropdownItem icon={<TicketIcon size={16} />} label="Passes" onClick={() => { setActivePanel(PanelType.TICKETS); setShowDropdown(false); }} />
                 <DropdownItem icon={<ShoppingBag size={16} />} label="Orders" onClick={() => { setActivePanel(PanelType.ORDERS); setShowDropdown(false); }} />
                 <div className="h-px bg-purple-500/20 my-1" />
-                <DropdownItem icon={<LogOut size={16} />} label="Logout" onClick={handleLogout} color="text-rose-400" />
+                {!isLoggedIn ? (
+                  <>
+                    <DropdownItem icon={<Zap size={16} />} label="Claim Account" onClick={handleClaimAccount} color="text-cyan-300" />
+                    <DropdownItem icon={<LogOut size={16} />} label="Exit to Landing" onClick={() => { setGuestModeActive(false); setShowDropdown(false); }} color="text-amber-400" />
+                  </>
+                ) : (
+                  <DropdownItem icon={<LogOut size={16} />} label="Logout" onClick={handleLogout} color="text-rose-400" />
+                )}
               </div>
             )}
           </div>
@@ -663,7 +805,7 @@ const App: React.FC = () => {
       </header>
 
       {/* Main Workspace Layout (Desktop Sidebar on Left + Content Viewport) */}
-      <div className="flex-1 flex overflow-hidden relative">
+      <div className="flex-1 flex overflow-hidden relative w-full max-w-full">
         {/* Desktop Left Sidebar Rail (72px expanding to 240px with labels on hover) */}
         {!activeIsMobile && (
           <DesktopSidebar 
@@ -676,21 +818,25 @@ const App: React.FC = () => {
         )}
 
         {/* Main Content Viewport */}
-        <main className={`flex-1 overflow-y-auto custom-scrollbar ${
-          activeIsMobile 
-            ? 'max-w-md mx-auto w-full px-4 pt-4 pb-28' 
-            : 'w-full px-6 py-6 pb-16 max-w-7xl mx-auto'
+        <main className={`flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar ${
+          isMatchRunning
+            ? 'w-full p-0 max-w-none'
+            : activeIsMobile 
+              ? 'max-w-md mx-auto w-full px-3 sm:px-4 pt-3 sm:pt-4 pb-28' 
+              : 'w-full px-3.5 sm:px-6 py-4 sm:py-6 pb-16 max-w-7xl mx-auto'
         }`}>
           {/* Mobile View Indicator Banner if manually forced */}
           {deviceMode !== 'auto' && (
-            <div className="mb-4 px-4 py-2 bg-violet-500/10 border border-violet-500/20 rounded-xl flex items-center justify-between text-xs text-violet-300">
-              <span>Viewing in <strong>{deviceMode.toUpperCase()}</strong> mode (Auto-detect is available).</span>
+            <div className="mb-4 px-3.5 py-2 bg-violet-500/10 border border-violet-500/20 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs text-violet-300">
+              <span>Viewing in <strong>{deviceMode.toUpperCase()}</strong> mode.</span>
               <button onClick={() => setDeviceMode('auto')} className="underline font-bold hover:text-white cursor-pointer">Reset to Auto</button>
             </div>
           )}
 
           {/* Page transition: 200ms fade plus 12px slide-up between sections */}
-          <div key={activePanel} className="page-transition-enter w-full">
+          <ErrorBoundary>
+            <React.Suspense fallback={<SectionLoader message="Loading Station Module..." />}>
+              <div key={activePanel} className="page-transition-enter w-full max-w-full min-w-0">
 
         {activePanel === PanelType.MAIN && (
           <LobbyPanel 
@@ -746,7 +892,17 @@ const App: React.FC = () => {
         {activePanel === PanelType.ARENA && (
           <ArenaGameHub
             profile={profile}
-            onBackToMain={() => setActivePanel(PanelType.MAIN)}
+            onBackToMain={() => {
+              if (!isLoggedIn) {
+                setGuestModeActive(false);
+              } else {
+                setActivePanel(PanelType.MAIN);
+              }
+            }}
+            onClaimAccount={handleClaimAccount}
+            onRunningStateChange={setIsMatchRunning}
+            isGuest={!isLoggedIn}
+            initialLaunch={guestLaunchConfig}
           />
         )}
         {activePanel === PanelType.ABOUT && <AboutPanel />}
@@ -764,41 +920,41 @@ const App: React.FC = () => {
         )}
 
         {activePanel === PanelType.ORDERS && (
-          <div className="max-w-5xl mx-auto space-y-8 animate-in slide-in-from-bottom-4 duration-300 pb-12">
-            <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+          <div className="max-w-5xl mx-auto space-y-6 sm:space-y-8 animate-in slide-in-from-bottom-4 duration-300 pb-12">
+            <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sm:gap-6">
               <div>
-                <h2 className="anime-title text-4xl text-white uppercase tracking-tight">Gear Orders</h2>
+                <h2 className="anime-title text-2xl sm:text-4xl text-white uppercase tracking-tight">Gear Orders</h2>
                 <p className="text-gray-500 text-[10px] font-black uppercase tracking-[0.2em]">Tracking your merchandise deliveries</p>
               </div>
             </header>
-            <div className="space-y-6">
+            <div className="space-y-4 sm:space-y-6">
               {MOCK_ORDERS.map(order => (
-                <div key={order.id} className="glass-panel p-6 rounded-[2rem] border border-white/5 flex flex-col md:flex-row items-center justify-between gap-6 hover:border-primary/20 transition-all">
-                  <div className="flex items-center gap-6 flex-1">
-                    <div className="w-20 h-20 bg-white/5 rounded-2xl flex items-center justify-center text-primary border border-white/10 shadow-inner">
-                      <ShoppingBag size={32} />
+                <div key={order.id} className="glass-panel p-4 sm:p-6 rounded-2xl sm:rounded-[2rem] border border-white/5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 sm:gap-6 hover:border-primary/20 transition-all">
+                  <div className="flex items-center gap-4 sm:gap-6 flex-1 min-w-0 w-full">
+                    <div className="w-14 h-14 sm:w-20 sm:h-20 bg-white/5 rounded-2xl flex items-center justify-center text-primary border border-white/10 shadow-inner shrink-0">
+                      <ShoppingBag size={24} className="sm:w-8 sm:h-8" />
                     </div>
-                    <div className="space-y-1">
-                      <h4 className="text-lg font-black text-white uppercase tracking-tight">{order.itemName}</h4>
-                      <div className="flex items-center gap-3">
+                    <div className="space-y-1 min-w-0 flex-1">
+                      <h4 className="text-base sm:text-lg font-black text-white uppercase tracking-tight truncate">{order.itemName}</h4>
+                      <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                         <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">{order.id}</span>
                         <span className="w-1 h-1 rounded-full bg-white/10" />
                         <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">{order.date}</span>
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-8 w-full md:w-auto">
-                    <div className="flex flex-col items-center md:items-end">
+                  <div className="flex flex-wrap items-center justify-between gap-4 sm:gap-8 w-full md:w-auto pt-3 md:pt-0 border-t md:border-t-0 border-white/5">
+                    <div className="flex flex-col items-start md:items-end">
                       <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1">Status</p>
-                      <div className="flex items-center gap-2 px-3 py-1 rounded-full border text-[8px] font-black uppercase tracking-widest bg-blue-500/10 border-blue-500/20 text-blue-500">
+                      <div className="flex items-center gap-1.5 px-3 py-1 rounded-full border text-[8px] font-black uppercase tracking-widest bg-blue-500/10 border-blue-500/20 text-blue-400">
                         <Truck size={10}/>{order.status}
                       </div>
                     </div>
-                    <div className="flex flex-col items-center md:items-end min-w-[100px]">
+                    <div className="flex flex-col items-end">
                       <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest mb-1">Price</p>
-                      <span className="text-xl font-black text-white uppercase font-mono tabular-nums">{order.price} <span className="text-[10px] text-primary">M3GA</span></span>
+                      <span className="text-base sm:text-xl font-black text-white uppercase font-mono tabular-nums">{order.price} <span className="text-[10px] text-primary">M3GA</span></span>
                     </div>
-                    <button className="p-3 bg-white/5 hover:bg-white/10 rounded-xl transition-all border border-white/10">
+                    <button className="p-2.5 sm:p-3 bg-white/5 hover:bg-white/10 rounded-xl transition-all border border-white/10 shrink-0">
                       <ExternalLink size={16} className="text-gray-400" />
                     </button>
                   </div>
@@ -807,12 +963,14 @@ const App: React.FC = () => {
             </div>
           </div>
         )}
-          </div>
+              </div>
+            </React.Suspense>
+          </ErrorBoundary>
         </main>
       </div>
 
       {/* Floating Bottom Tab Bar on Mobile (under 768px or activeIsMobile) */}
-      {activeIsMobile && (
+      {activeIsMobile && !isMatchRunning && (
         <MobileNav 
           activePanel={activePanel}
           profileTab={profileTab}
@@ -824,6 +982,25 @@ const App: React.FC = () => {
           hasOrganizerRole={hasOrganizerRole}
         />
       )}
+
+      {/* Claim Account / Auth Modal for Guest Players */}
+      {showAuth && guestModeActive && (
+        <div className="fixed inset-0 z-[150] bg-black/90 backdrop-blur-xl flex items-center justify-center p-3 animate-fade-in overflow-y-auto">
+          <div className="w-full max-w-lg my-auto">
+            <React.Suspense fallback={<SectionLoader message="Loading Auth Terminal..." />}>
+              <AuthPanel 
+                onAuthSuccess={handleAuthSuccess} 
+                onCancel={() => setShowAuth(false)} 
+                initialMode={authInitialMode}
+                initialUsername={guestProfile.gamertag}
+              />
+            </React.Suspense>
+          </div>
+        </div>
+      )}
+
+      {/* Global Settings & Data Saver Modal */}
+      <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} />
 
       <input type="file" ref={fileInputRef} className="hidden" onChange={handleFileChange} accept="image/*" />
     </div>

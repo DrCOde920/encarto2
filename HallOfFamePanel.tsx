@@ -21,14 +21,14 @@ export const HallOfFamePanel: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto space-y-10 pb-28 animate-in fade-in duration-300 px-1 sm:px-2">
       {/* Header */}
-      <div className="cyber-card p-6 sm:p-8 rounded-[24px] text-center relative overflow-hidden">
-        <div className="inline-flex items-center justify-center p-3.5 bg-yellow-500/10 rounded-full mb-3 border border-yellow-500/30 shadow-[0_0_25px_rgba(250,204,21,0.35)]">
-          <Crown size={32} className="text-yellow-400" />
+      <div className="cyber-card p-4 sm:p-8 rounded-[24px] text-center relative overflow-hidden">
+        <div className="inline-flex items-center justify-center p-3 sm:p-3.5 bg-yellow-500/10 rounded-full mb-3 border border-yellow-500/30 shadow-[0_0_25px_rgba(250,204,21,0.35)]">
+          <Crown size={28} className="text-yellow-400" />
         </div>
-        <h1 className="font-heading text-4xl sm:text-6xl text-white uppercase tracking-tight">
+        <h1 className="font-heading text-3xl sm:text-6xl text-white uppercase tracking-tight">
           HALL OF <span className="text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-200 to-cyan-300 drop-shadow-[0_0_30px_rgba(250,204,21,0.6)]">FAME</span>
         </h1>
-        <p className="text-xs sm:text-sm text-[#a5b4fc] font-medium uppercase tracking-[0.3em] mt-2 max-w-xl mx-auto">
+        <p className="text-[10px] sm:text-sm text-[#a5b4fc] font-medium uppercase tracking-[0.2em] sm:tracking-[0.3em] mt-2 max-w-xl mx-auto">
           Where Champions Are Immortalized in Neon
         </p>
 
@@ -209,7 +209,7 @@ export const HallOfFamePanel: React.FC = () => {
                 className="p-3.5 sm:px-5 sm:py-3 rounded-2xl border border-purple-500/25 bg-[#0b0b2b]/80 hover:bg-[#120a33]/90 hover:border-purple-400/50 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 group"
               >
                 {/* Rank & Player Info */}
-                <div className="flex items-center gap-3.5 min-w-[220px]">
+                <div className="flex items-center gap-3.5 min-w-0 sm:min-w-[220px]">
                   <span className="w-8 h-8 rounded-xl bg-purple-950/80 border border-purple-500/40 text-purple-300 font-mono text-xs font-black flex items-center justify-center shrink-0">
                     #{rankNumber}
                   </span>
@@ -218,7 +218,7 @@ export const HallOfFamePanel: React.FC = () => {
                     {entry.winnerName.charAt(0)}
                   </div>
 
-                  <div className="truncate">
+                  <div className="truncate min-w-0">
                     <h4 className="text-sm font-black text-white uppercase tracking-tight group-hover:text-cyan-300 transition-colors truncate">
                       {entry.winnerName}
                     </h4>
@@ -229,7 +229,7 @@ export const HallOfFamePanel: React.FC = () => {
                 </div>
 
                 {/* Crowned Tournament */}
-                <div className="flex-1 sm:text-center truncate">
+                <div className="flex-1 sm:text-center truncate min-w-0">
                   <span className="text-[9px] font-black uppercase text-[#a5b4fc] block">Crowned At</span>
                   <span className="text-xs font-bold text-white uppercase truncate block">
                     {entry.tournamentName}
@@ -237,7 +237,7 @@ export const HallOfFamePanel: React.FC = () => {
                 </div>
 
                 {/* Win Date & Victory Tag */}
-                <div className="flex items-center justify-between sm:justify-end gap-3 min-w-[170px] pt-1 sm:pt-0 border-t sm:border-t-0 border-purple-500/15">
+                <div className="flex items-center justify-between sm:justify-end gap-3 min-w-0 sm:min-w-[170px] pt-1 sm:pt-0 border-t sm:border-t-0 border-purple-500/15">
                   <div className="text-left sm:text-right">
                     <span className="text-[10px] font-mono text-cyan-300 block">{entry.date}</span>
                     <span className="text-[9px] font-black uppercase text-purple-300">Victory Archived</span>

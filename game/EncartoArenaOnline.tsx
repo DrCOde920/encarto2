@@ -27,6 +27,9 @@ import {
 } from 'lucide-react';
 import { getSocket, MatchFoundPayload, BotOfferPayload, MatchSnapshotPayload, MatchConcludedPayload, OnlinePlayerState } from '../socketClient.ts';
 import { AudioManager } from './audio/audioManager.ts';
+import { juice } from '../utils/juice.ts';
+import { JuiceOverlay } from '../JuiceOverlay.tsx';
+import { TouchControls } from '../components/TouchControls.tsx';
 
 interface EncartoArenaOnlineProps {
   onBackToHub: () => void;
@@ -79,6 +82,12 @@ export const EncartoArenaOnline: React.FC<EncartoArenaOnlineProps> = ({
   // Input Tracking
   const keysPressed = useRef<{ [key: string]: boolean }>({});
   const mousePos = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
+  const touchInputRef = useRef<{ vx: number; vy: number; aimAngle: number | null; isActive: boolean }>({
+    vx: 0,
+    vy: 0,
+    aimAngle: null,
+    isActive: false,
+  });
 
   // Cooldown local UI progress
   const [attackCooldownProgress, setAttackCooldownProgress] = useState(1);
@@ -150,7 +159,9 @@ export const EncartoArenaOnline: React.FC<EncartoArenaOnlineProps> = ({
     });
 
     socket.on('match:hit', (hit: any) => {
-      if (hit.attackerId === userId) {
+      const isMeAttacker = hit.attackerId === userId || hit.attackerName === playerName;
+      juice.hit(canvasRef.current, hit.isSpecial ? 0.8 : 0.45);
+      if (isMeAttacker) {
         audioManager.current.playHit();
       } else {
         audioManager.current.playPlayerHurt();
@@ -168,10 +179,10 @@ export const EncartoArenaOnline: React.FC<EncartoArenaOnlineProps> = ({
     socket.on('match:concluded', (res: MatchConcludedPayload) => {
       setConcludedData(res);
       setOnlineState('CONCLUDED');
-      if (res.winnerId === userId) {
-        audioManager.current.playVictory();
+      if (res.winnerId === userId || res.winnerName === playerName) {
+        juice.victory();
       } else {
-        audioManager.current.playDefeat();
+        juice.defeat();
       }
     });
 
@@ -277,18 +288,28 @@ export const EncartoArenaOnline: React.FC<EncartoArenaOnlineProps> = ({
     };
   }, [onlineState, matchData]);
 
-  // 5. Trigger Attacks
+  // 5. Trigger Attacks & Dash
+  const computeOnlineAimAngle = () => {
+    const myPlayer = latestSnapshot.current?.players.find((p) => p.name === playerName || p.id === userId);
+    const opponent = latestSnapshot.current?.players.find((p) => p.name !== playerName && p.id !== userId);
+    const px = myPlayer ? myPlayer.x : 240;
+    const py = myPlayer ? myPlayer.y : 400;
+    if (touchInputRef.current.aimAngle !== null) {
+      if (opponent) {
+        return Math.atan2(opponent.y - py, opponent.x - px);
+      }
+      return touchInputRef.current.aimAngle;
+    }
+    return Math.atan2(mousePos.current.y - py, mousePos.current.x - px);
+  };
+
   const handleTriggerAttack = () => {
     if (!matchData || onlineState !== 'PLAYING') return;
     const now = Date.now();
     if (now - lastAttackTime.current < 250) return;
     lastAttackTime.current = now;
 
-    const myPlayer = latestSnapshot.current?.players.find((p) => p.name === playerName || p.id === userId);
-    const px = myPlayer ? myPlayer.x : 240;
-    const py = myPlayer ? myPlayer.y : 400;
-    const angle = Math.atan2(mousePos.current.y - py, mousePos.current.x - px);
-
+    const angle = computeOnlineAimAngle();
     audioManager.current.playAttack();
     getSocket().emit('match:attack', { matchId: matchData.matchId, aimAngle: angle });
   };
@@ -299,13 +320,19 @@ export const EncartoArenaOnline: React.FC<EncartoArenaOnlineProps> = ({
     if (now - lastSpecialTime.current < 2500) return;
     lastSpecialTime.current = now;
 
-    const myPlayer = latestSnapshot.current?.players.find((p) => p.name === playerName || p.id === userId);
-    const px = myPlayer ? myPlayer.x : 240;
-    const py = myPlayer ? myPlayer.y : 400;
-    const angle = Math.atan2(mousePos.current.y - py, mousePos.current.x - px);
-
+    const angle = computeOnlineAimAngle();
+    juice.shake(0.15);
     audioManager.current.playSpecialAttack();
     getSocket().emit('match:special', { matchId: matchData.matchId, aimAngle: angle });
+  };
+
+  const handleTriggerDash = () => {
+    if (!matchData || onlineState !== 'PLAYING') return;
+    const now = Date.now();
+    if (now - lastDashTime.current < 2000) return;
+    lastDashTime.current = now;
+    juice.dash(canvasRef.current);
+    getSocket().emit('match:dash', { matchId: matchData.matchId });
   };
 
   // 6. Network Input Sender (30Hz)
@@ -313,8 +340,8 @@ export const EncartoArenaOnline: React.FC<EncartoArenaOnlineProps> = ({
     if (onlineState !== 'PLAYING' || !matchData) return;
 
     const inputTimer = setInterval(() => {
-      let vx = 0;
-      let vy = 0;
+      let vx = touchInputRef.current.vx;
+      let vy = touchInputRef.current.vy;
       const k = keysPressed.current;
 
       if (k['w'] || k['arrowup']) vy -= 1;
@@ -322,10 +349,7 @@ export const EncartoArenaOnline: React.FC<EncartoArenaOnlineProps> = ({
       if (k['a'] || k['arrowleft']) vx -= 1;
       if (k['d'] || k['arrowright']) vx += 1;
 
-      const myPlayer = latestSnapshot.current?.players.find((p) => p.name === playerName || p.id === userId);
-      const px = myPlayer ? myPlayer.x : 240;
-      const py = myPlayer ? myPlayer.y : 400;
-      const aimAngle = Math.atan2(mousePos.current.y - py, mousePos.current.x - px);
+      const aimAngle = computeOnlineAimAngle();
 
       getSocket().emit('match:input', {
         matchId: matchData.matchId,
@@ -785,8 +809,8 @@ export const EncartoArenaOnline: React.FC<EncartoArenaOnlineProps> = ({
               </div>
             )}
 
-            {/* Bottom Cooldown Tray */}
-            <div className="flex justify-center items-center gap-3">
+            {/* Bottom Cooldown Tray (Desktop Keyboard Hint Tray) */}
+            <div className="hidden md:flex justify-center items-center gap-3">
               {/* Primary Attack */}
               <div className="glass-panel px-4 py-2.5 rounded-2xl border border-white/10 bg-black/70 flex items-center gap-3 shadow-xl">
                 <div
@@ -839,6 +863,51 @@ export const EncartoArenaOnline: React.FC<EncartoArenaOnlineProps> = ({
               </div>
             </div>
           </div>
+        )}
+
+        {/* Juice Sensory Overlay */}
+        <JuiceOverlay combo={hudState.myCombo} />
+
+        {/* Shared Mobile Touch Input Module for Online PvP */}
+        {onlineState === 'PLAYING' && (
+          <TouchControls
+            recommendLandscape={true}
+            onMove={(vx, vy, aimAngle, isActive) => {
+              touchInputRef.current = {
+                vx,
+                vy,
+                aimAngle: typeof aimAngle === 'number' ? aimAngle : touchInputRef.current.aimAngle,
+                isActive: Boolean(isActive),
+              };
+            }}
+            actions={[
+              {
+                id: 'dash',
+                label: 'DASH',
+                icon: 'dash',
+                cooldownProgress: dashCooldownProgress,
+                ready: dashCooldownProgress >= 1,
+                onPressStart: handleTriggerDash,
+              },
+              {
+                id: 'blast',
+                label: 'BLAST',
+                icon: 'special',
+                cooldownProgress: specialCooldownProgress,
+                ready: specialCooldownProgress >= 1,
+                onPressStart: handleTriggerSpecial,
+              },
+              {
+                id: 'fire',
+                label: 'FIRE',
+                icon: 'fire',
+                isPrimary: true,
+                cooldownProgress: attackCooldownProgress,
+                ready: attackCooldownProgress >= 1,
+                onPressStart: handleTriggerAttack,
+              },
+            ]}
+          />
         )}
 
         {/* MATCH CONCLUDED MODAL */}

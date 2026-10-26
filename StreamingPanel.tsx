@@ -22,15 +22,15 @@ const StreamingPanel: React.FC<StreamingPanelProps> = ({ streams }) => {
   const pastStreams = sortedStreams.filter(s => !s.isLive);
 
   const FeaturedAd = () => (
-    <div className="glass-panel p-8 rounded-[2.5rem] bg-gradient-to-r from-orange-600/20 to-transparent border-2 border-orange-600/10 flex items-center justify-between gap-8 mb-12 group hover:border-orange-600/30 transition-all">
-      <div className="space-y-4 max-w-lg">
+    <div className="glass-panel p-5 sm:p-8 rounded-3xl sm:rounded-[2.5rem] bg-gradient-to-r from-orange-600/20 to-transparent border-2 border-orange-600/10 flex items-center justify-between gap-6 sm:gap-8 mb-8 sm:mb-12 group hover:border-orange-600/30 transition-all">
+      <div className="space-y-3 sm:space-y-4 max-w-lg">
         <div className="flex items-center gap-2">
           <span className="px-3 py-1 bg-orange-600 text-white text-[8px] font-black rounded uppercase tracking-widest">Sponsored</span>
           <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Exclusive Gear</span>
         </div>
-        <h3 className="text-3xl font-black text-white uppercase tracking-tight">The Encarto Elite Hoodie</h3>
-        <p className="text-gray-400 text-sm font-medium">Equip yourself with the official 2025 Arena gear. Limited supply available in the Armory.</p>
-        <button className="px-8 py-3 bg-orange-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-2 hover:scale-105 active:scale-95 transition-all shadow-xl shadow-orange-600/20">
+        <h3 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tight">The Encarto Elite Hoodie</h3>
+        <p className="text-gray-400 text-xs sm:text-sm font-medium">Equip yourself with the official 2025 Arena gear. Limited supply available in the Armory.</p>
+        <button className="px-6 sm:px-8 py-3 bg-orange-600 text-white rounded-xl text-[10px] font-black uppercase tracking-widest flex items-center gap-2 hover:scale-105 active:scale-95 transition-all shadow-xl shadow-orange-600/20">
           <ShoppingCart size={14} /> Shop Now
         </button>
       </div>
@@ -42,7 +42,7 @@ const StreamingPanel: React.FC<StreamingPanelProps> = ({ streams }) => {
   );
 
   const ArenaAd = () => (
-    <div className="glass-panel p-8 rounded-[2.5rem] bg-gradient-to-br from-primary/20 via-black to-black border border-primary/20 flex flex-col items-center text-center space-y-4">
+    <div className="glass-panel p-5 sm:p-8 rounded-3xl sm:rounded-[2.5rem] bg-gradient-to-br from-primary/20 via-black to-black border border-primary/20 flex flex-col items-center text-center space-y-4">
       <Trophy size={48} className="text-primary animate-pulse" />
       <h4 className="text-xl font-black text-white uppercase tracking-tighter">Grand Line Clash</h4>
       <p className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Registrations Closing in 2h</p>
@@ -97,16 +97,16 @@ const StreamingPanel: React.FC<StreamingPanelProps> = ({ streams }) => {
   );
 
   return (
-    <div className="max-w-7xl mx-auto space-y-12 animate-in slide-in-from-bottom-4 duration-500 pb-24">
-      <header className="flex flex-col md:flex-row md:items-center justify-between gap-6">
+    <div className="max-w-7xl mx-auto space-y-8 sm:space-y-12 animate-in slide-in-from-bottom-4 duration-500 pb-24">
+      <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
         <div>
-          <h2 className="anime-title text-5xl text-white uppercase tracking-tight">Stream Hub</h2>
+          <h2 className="anime-title text-3xl sm:text-5xl text-white uppercase tracking-tight">Stream Hub</h2>
           <p className="text-gray-500 text-[10px] font-black uppercase tracking-[0.2em] mt-1">Witness the legacy. Broadcast the legend.</p>
         </div>
         <div className="flex items-center gap-4">
-          <div className="flex bg-white/5 p-1.5 rounded-2xl border border-white/5">
-            <button className="px-6 py-2.5 bg-primary text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-primary/20">All Streams</button>
-            <button className="px-6 py-2.5 text-gray-500 hover:text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">Watching</button>
+          <div className="flex bg-white/5 p-1.5 rounded-2xl border border-white/5 w-full sm:w-auto">
+            <button className="flex-1 sm:flex-initial px-4 sm:px-6 py-2.5 bg-primary text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-lg shadow-primary/20">All Streams</button>
+            <button className="flex-1 sm:flex-initial px-4 sm:px-6 py-2.5 text-gray-500 hover:text-white rounded-xl text-[10px] font-black uppercase tracking-widest transition-all">Watching</button>
           </div>
         </div>
       </header>

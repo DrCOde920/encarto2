@@ -1,4 +1,6 @@
 import http from 'http';
+import path from 'path';
+import express from 'express';
 import { app } from './server/app.js';
 import { env } from './server/config/env.js';
 import { prisma } from './server/db/client.js';
@@ -11,7 +13,7 @@ async function bootstrap() {
   // Initialize Socket.IO real-time server
   setupSocketIO(server);
 
-  // Mount Vite development middlewares in dev mode
+  // Mount Vite development middlewares in dev mode, or serve dist in production
   if (env.NODE_ENV !== 'production') {
     const isHmrDisabled = process.env.DISABLE_HMR === 'true';
     const vite = await createViteServer({
@@ -28,6 +30,12 @@ async function bootstrap() {
       appType: 'spa',
     });
     app.use(vite.middlewares);
+  } else {
+    const distPath = path.resolve(process.cwd(), 'dist');
+    app.use(express.static(distPath));
+    app.get('*', (req, res) => {
+      res.sendFile(path.join(distPath, 'index.html'));
+    });
   }
 
   const port = env.PORT || 3000;

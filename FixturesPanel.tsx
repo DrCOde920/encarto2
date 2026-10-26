@@ -121,18 +121,18 @@ export const FixturesPanel: React.FC<FixturesPanelProps> = ({ fixtures, profile 
   return (
     <div className="max-w-7xl mx-auto space-y-6 pb-24 animate-in fade-in duration-300 px-1 sm:px-2">
       {/* Header */}
-      <div className="cyber-card p-6 sm:p-8 rounded-[24px]">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <span className="px-3 py-1 rounded-full bg-purple-950/80 border border-purple-500/40 text-[10px] font-black uppercase tracking-widest text-purple-200 flex items-center gap-1.5 shadow-[0_0_12px_rgba(168,85,247,0.4)]">
+      <div className="cyber-card p-4 sm:p-8 rounded-[24px]">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-5 sm:gap-6">
+          <div className="space-y-2 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-2.5 sm:px-3 py-1 rounded-full bg-purple-950/80 border border-purple-500/40 text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-purple-200 flex items-center gap-1.5 shadow-[0_0_12px_rgba(168,85,247,0.4)]">
                 <Calendar size={12} className="text-cyan-300" /> SCHEDULED MATCHES & FIXTURES
               </span>
               <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
               <span className="text-[10px] font-mono text-cyan-300/90 uppercase tracking-widest">Real-time Netcode Feeds</span>
             </div>
 
-            <h1 className="font-heading text-3xl sm:text-4xl text-white uppercase tracking-tight">
+            <h1 className="font-heading text-2xl sm:text-4xl text-white uppercase tracking-tight">
               THE ARENA <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-fuchsia-300 to-cyan-300 text-glow-purple">SLATE</span>
             </h1>
 
@@ -142,25 +142,25 @@ export const FixturesPanel: React.FC<FixturesPanelProps> = ({ fixtures, profile 
           </div>
 
           {/* Quick Counter Stats */}
-          <div className="flex items-center gap-3">
-            <div className="px-4 py-3 rounded-xl bg-[#07051a] border border-purple-500/30 text-center min-w-[90px]">
-              <span className="text-xl font-heading text-rose-400 font-bold block flex items-center justify-center gap-1">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3 w-full md:w-auto">
+            <div className="px-2.5 sm:px-4 py-2.5 sm:py-3 rounded-xl bg-[#07051a] border border-purple-500/30 text-center min-w-0 sm:min-w-[90px]">
+              <span className="text-lg sm:text-xl font-heading text-rose-400 font-bold flex items-center justify-center gap-1">
                 <span className="w-2 h-2 rounded-full bg-rose-500 live-dot-pulse" />
                 {enrichedFixtures.filter(f => f.status === 'live').length}
               </span>
-              <span className="text-[9px] font-black uppercase tracking-wider text-[#a5b4fc]">Live Now</span>
+              <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider text-[#a5b4fc] block truncate">Live Now</span>
             </div>
-            <div className="px-4 py-3 rounded-xl bg-[#07051a] border border-purple-500/30 text-center min-w-[90px]">
-              <span className="text-xl font-heading text-cyan-300 font-bold block">
+            <div className="px-2.5 sm:px-4 py-2.5 sm:py-3 rounded-xl bg-[#07051a] border border-purple-500/30 text-center min-w-0 sm:min-w-[90px]">
+              <span className="text-lg sm:text-xl font-heading text-cyan-300 font-bold block">
                 {enrichedFixtures.filter(f => f.status === 'scheduled').length}
               </span>
-              <span className="text-[9px] font-black uppercase tracking-wider text-[#a5b4fc]">Upcoming</span>
+              <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider text-[#a5b4fc] block truncate">Upcoming</span>
             </div>
-            <div className="px-4 py-3 rounded-xl bg-[#07051a] border border-purple-500/30 text-center min-w-[90px]">
-              <span className="text-xl font-heading text-purple-300 font-bold block">
+            <div className="px-2.5 sm:px-4 py-2.5 sm:py-3 rounded-xl bg-[#07051a] border border-purple-500/30 text-center min-w-0 sm:min-w-[90px]">
+              <span className="text-lg sm:text-xl font-heading text-purple-300 font-bold block">
                 {enrichedFixtures.filter(f => f.status === 'finished').length}
               </span>
-              <span className="text-[9px] font-black uppercase tracking-wider text-[#a5b4fc]">Finished</span>
+              <span className="text-[8px] sm:text-[9px] font-black uppercase tracking-wider text-[#a5b4fc] block truncate">Finished</span>
             </div>
           </div>
         </div>
@@ -227,7 +227,7 @@ export const FixturesPanel: React.FC<FixturesPanelProps> = ({ fixtures, profile 
               }`}
             >
               {/* Left Column: Status Chip + Tournament & Game Details */}
-              <div className="flex items-center gap-3.5 min-w-[240px]">
+              <div className="flex items-center gap-3 min-w-0 md:min-w-[240px]">
                 {/* Status Chip */}
                 {isLive && (
                   <span className="px-2.5 py-1 rounded-full bg-rose-950/90 text-rose-300 border border-rose-500/50 text-[10px] font-black uppercase tracking-wider flex items-center gap-1.5 shadow-[0_0_10px_rgba(244,63,94,0.4)] shrink-0">
@@ -249,7 +249,7 @@ export const FixturesPanel: React.FC<FixturesPanelProps> = ({ fixtures, profile 
                   </span>
                 )}
 
-                <div className="truncate">
+                <div className="truncate min-w-0">
                   <span className="text-[10px] font-black uppercase tracking-widest text-[#a5b4fc] block truncate">
                     {f.tournamentName}
                   </span>
@@ -260,9 +260,9 @@ export const FixturesPanel: React.FC<FixturesPanelProps> = ({ fixtures, profile 
               </div>
 
               {/* Center Column: Teams & Scores */}
-              <div className="flex-1 flex items-center justify-center gap-3 sm:gap-6 py-1">
+              <div className="flex-1 flex items-center justify-center gap-2 sm:gap-6 py-1 min-w-0">
                 {/* Team A */}
-                <div className="flex-1 flex items-center justify-end gap-2 text-right">
+                <div className="flex-1 flex items-center justify-end gap-2 text-right min-w-0">
                   <span className={`text-xs sm:text-sm font-black uppercase tracking-tight truncate ${
                     f.teamA === profile.name ? 'text-cyan-300' : 'text-white'
                   }`}>
@@ -274,7 +274,7 @@ export const FixturesPanel: React.FC<FixturesPanelProps> = ({ fixtures, profile 
                 </div>
 
                 {/* Score / VS Display */}
-                <div className="px-3 py-1 rounded-xl bg-[#07051a] border border-purple-500/30 flex items-center gap-2 shrink-0">
+                <div className="px-2.5 sm:px-3 py-1 rounded-xl bg-[#07051a] border border-purple-500/30 flex items-center gap-2 shrink-0">
                   {isLive || isFinished ? (
                     <div className="flex items-center gap-1.5 font-mono text-sm sm:text-base font-black">
                       <span className={scoreA > scoreB ? 'text-cyan-300' : 'text-white'}>{scoreA}</span>
@@ -289,7 +289,7 @@ export const FixturesPanel: React.FC<FixturesPanelProps> = ({ fixtures, profile 
                 </div>
 
                 {/* Team B */}
-                <div className="flex-1 flex items-center justify-start gap-2 text-left">
+                <div className="flex-1 flex items-center justify-start gap-2 text-left min-w-0">
                   <div className="w-7 h-7 rounded-lg bg-blue-900/40 border border-blue-400/30 flex items-center justify-center text-xs font-black text-purple-300 shrink-0">
                     {f.teamB.charAt(0)}
                   </div>
@@ -302,7 +302,7 @@ export const FixturesPanel: React.FC<FixturesPanelProps> = ({ fixtures, profile 
               </div>
 
               {/* Right Column: Countdown Timer for upcoming or Match Status Time */}
-              <div className="flex items-center justify-between md:justify-end gap-4 min-w-[200px] border-t md:border-t-0 pt-2 md:pt-0 border-purple-500/20">
+              <div className="flex items-center justify-between md:justify-end gap-4 min-w-0 md:min-w-[200px] border-t md:border-t-0 pt-2 md:pt-0 border-purple-500/20">
                 {isUpcoming ? (
                   <div className="text-right">
                     <span className="text-[9px] font-black uppercase text-[#a5b4fc] block">Starts Countdown</span>

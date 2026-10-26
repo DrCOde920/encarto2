@@ -57,16 +57,16 @@ export const AnimatedBalance: React.FC<AnimatedBalanceProps> = ({ balance, onCli
     <button
       onClick={onClick}
       type="button"
-      className={`group flex items-center gap-2.5 px-3.5 py-1.5 rounded-full border border-purple-500/30 bg-[#0b0b2b]/85 hover:border-cyan-400/60 shadow-[0_0_15px_rgba(168,85,247,0.2)] hover:shadow-[0_0_20px_rgba(34,211,238,0.35)] transition-all duration-200 cursor-pointer min-h-[44px] ${className}`}
+      className={`group flex items-center gap-1.5 sm:gap-2.5 px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full border border-purple-500/30 bg-[#0b0b2b]/85 hover:border-cyan-400/60 shadow-[0_0_15px_rgba(168,85,247,0.2)] hover:shadow-[0_0_20px_rgba(34,211,238,0.35)] transition-all duration-200 cursor-pointer min-h-[38px] sm:min-h-[44px] shrink-0 ${className}`}
       title="M3GA Balance - Click to manage wallet"
     >
-      <div className="w-6 h-6 rounded-full bg-gradient-to-tr from-purple-600 to-cyan-500 flex items-center justify-center shadow-[0_0_8px_rgba(168,85,247,0.6)] group-hover:scale-105 transition-transform">
-        <CreditCard className="w-3.5 h-3.5 text-white" />
+      <div className="w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-gradient-to-tr from-purple-600 to-cyan-500 flex items-center justify-center shadow-[0_0_8px_rgba(168,85,247,0.6)] group-hover:scale-105 transition-transform shrink-0">
+        <CreditCard className="w-2.5 h-2.5 sm:w-3.5 sm:h-3.5 text-white" />
       </div>
 
-      <div className="flex items-baseline gap-1.5 font-mono">
+      <div className="flex items-baseline gap-1 font-mono">
         <span
-          className={`text-sm sm:text-base font-extrabold tabular-nums tracking-tight transition-colors ${
+          className={`text-[11px] sm:text-base font-extrabold tabular-nums tracking-tight transition-colors ${
             isAnimating
               ? 'text-cyan-300 drop-shadow-[0_0_8px_rgba(34,211,238,0.8)]'
               : 'text-[#f5f3ff] group-hover:text-cyan-200'
@@ -74,7 +74,7 @@ export const AnimatedBalance: React.FC<AnimatedBalanceProps> = ({ balance, onCli
         >
           {displayValue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
         </span>
-        <span className="text-[10px] font-black uppercase tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-cyan-300">
+        <span className="hidden sm:inline text-[10px] font-black uppercase tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-cyan-300">
           M3GA
         </span>
       </div>

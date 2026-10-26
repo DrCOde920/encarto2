@@ -21,18 +21,18 @@ const BlogPanel: React.FC<BlogPanelProps> = ({ posts }) => {
   const gridPosts = filteredPosts.slice(1);
 
   const SponsoredAd = () => (
-    <div className="glass-panel p-8 rounded-[3rem] bg-gradient-to-br from-primary/20 via-black to-black border-2 border-primary/20 flex flex-col md:flex-row items-center gap-8 relative overflow-hidden group">
+    <div className="glass-panel p-5 sm:p-8 rounded-3xl sm:rounded-[3rem] bg-gradient-to-br from-primary/20 via-black to-black border-2 border-primary/20 flex flex-col md:flex-row items-center gap-6 sm:gap-8 relative overflow-hidden group">
       <div className="absolute -top-12 -right-12 p-8 opacity-5 group-hover:opacity-10 transition-opacity">
         <ShoppingCart size={200} />
       </div>
-      <div className="relative z-10 space-y-4 flex-1">
+      <div className="relative z-10 space-y-3 sm:space-y-4 flex-1">
         <div className="flex items-center gap-2">
           <span className="px-3 py-1 bg-primary text-white text-[8px] font-black rounded uppercase tracking-[0.3em]">Sponsored</span>
           <span className="text-[10px] font-black text-gray-500 uppercase tracking-widest">Encarto Market</span>
         </div>
-        <h3 className="text-3xl font-black text-white uppercase tracking-tight">Level Up Your Identity</h3>
-        <p className="text-gray-400 text-sm font-medium leading-relaxed max-w-lg">Get the Neon Plasma Border and a Golden Aura for 15% off this weekend only. Limited to Rank 10+ veterans.</p>
-        <button className="px-10 py-4 bg-primary text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 hover:scale-105 active:scale-95 transition-all">Go to Armory</button>
+        <h3 className="text-2xl sm:text-3xl font-black text-white uppercase tracking-tight">Level Up Your Identity</h3>
+        <p className="text-gray-400 text-xs sm:text-sm font-medium leading-relaxed max-w-lg">Get the Neon Plasma Border and a Golden Aura for 15% off this weekend only. Limited to Rank 10+ veterans.</p>
+        <button className="px-6 sm:px-10 py-3.5 sm:py-4 bg-primary text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-xl shadow-primary/20 hover:scale-105 active:scale-95 transition-all">Go to Armory</button>
       </div>
       <div className="hidden lg:block w-48 h-48 bg-white/5 rounded-[2rem] border border-white/10 flex items-center justify-center relative">
         <div className="absolute inset-0 bg-primary blur-3xl opacity-10 animate-pulse" />
@@ -42,12 +42,12 @@ const BlogPanel: React.FC<BlogPanelProps> = ({ posts }) => {
   );
 
   return (
-    <div className="max-w-7xl mx-auto space-y-12 animate-in slide-in-from-bottom-4 duration-500 pb-24 px-4">
+    <div className="max-w-7xl mx-auto space-y-8 sm:space-y-12 animate-in slide-in-from-bottom-4 duration-500 pb-24 px-1 sm:px-4">
       {/* Header Section */}
-      <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-8">
+      <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-8">
         <div>
-          <h2 className="anime-title text-6xl text-white uppercase tracking-tight">The Signal</h2>
-          <p className="text-gray-500 text-[10px] font-black uppercase tracking-[0.3em] mt-1 flex items-center gap-2">
+          <h2 className="anime-title text-3xl sm:text-6xl text-white uppercase tracking-tight">The Signal</h2>
+          <p className="text-gray-500 text-[10px] font-black uppercase tracking-[0.2em] sm:tracking-[0.3em] mt-1 flex items-center gap-2">
             <Newspaper size={14} className="text-primary" /> Transmissions from the Global Hub
           </p>
         </div>
@@ -58,7 +58,7 @@ const BlogPanel: React.FC<BlogPanelProps> = ({ posts }) => {
             placeholder="Search Transmissions..." 
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pl-12 pr-6 text-sm font-bold text-white focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all"
+            className="w-full bg-white/5 border border-white/10 rounded-2xl py-3.5 sm:py-4 pl-12 pr-6 text-xs sm:text-sm font-bold text-white focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all"
           />
         </div>
       </header>
@@ -68,20 +68,20 @@ const BlogPanel: React.FC<BlogPanelProps> = ({ posts }) => {
 
       {/* Featured Post */}
       {!searchQuery && featuredPost && (
-        <section onClick={() => { if (featuredPost) setActivePost(featuredPost); }} className="glass-panel rounded-[3.5rem] overflow-hidden border border-white/10 shadow-2xl relative group cursor-pointer hover:border-primary/40 transition-all duration-500">
+        <section onClick={() => { if (featuredPost) setActivePost(featuredPost); }} className="glass-panel rounded-3xl sm:rounded-[3.5rem] overflow-hidden border border-white/10 shadow-2xl relative group cursor-pointer hover:border-primary/40 transition-all duration-500">
           <div className="grid lg:grid-cols-2">
-            <div className="h-80 lg:h-auto relative overflow-hidden">
+            <div className="h-56 sm:h-80 lg:h-auto relative overflow-hidden">
               <img src={featuredPost.image} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-[2000ms]" alt="Featured" />
               <div className="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-60" />
             </div>
-            <div className="p-10 lg:p-16 flex flex-col justify-center space-y-6">
+            <div className="p-5 sm:p-10 lg:p-16 flex flex-col justify-center space-y-4 sm:space-y-6">
               <div className="flex items-center gap-3">
                 <span className="px-3 py-1 bg-primary/20 text-primary text-[8px] font-black rounded uppercase tracking-widest">{featuredPost.category}</span>
                 <span className="text-[10px] font-black text-gray-600 uppercase tracking-widest">{featuredPost.date}</span>
               </div>
-              <h3 className="text-4xl lg:text-5xl font-black text-white uppercase tracking-tighter leading-[0.9]">{featuredPost.title}</h3>
-              <p className="text-gray-400 font-medium leading-relaxed line-clamp-3">{featuredPost.excerpt}</p>
-              <div className="pt-6 flex items-center justify-between border-t border-white/5">
+              <h3 className="text-2xl sm:text-4xl lg:text-5xl font-black text-white uppercase tracking-tighter leading-tight sm:leading-[0.9]">{featuredPost.title}</h3>
+              <p className="text-gray-400 text-xs sm:text-base font-medium leading-relaxed line-clamp-3">{featuredPost.excerpt}</p>
+              <div className="pt-4 sm:pt-6 flex items-center justify-between border-t border-white/5">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-white/10 border border-white/10 flex items-center justify-center font-black text-primary text-xs italic">
                     {featuredPost.author.charAt(0)}
@@ -91,8 +91,8 @@ const BlogPanel: React.FC<BlogPanelProps> = ({ posts }) => {
                     <span className="text-[8px] font-black text-gray-600 uppercase">Senior Analyst</span>
                   </div>
                 </div>
-                <span className="p-4 bg-primary text-white rounded-full shadow-xl shadow-primary/20">
-                  <ChevronRight size={24} />
+                <span className="p-3 sm:p-4 bg-primary text-white rounded-full shadow-xl shadow-primary/20">
+                  <ChevronRight size={20} />
                 </span>
               </div>
             </div>
@@ -101,17 +101,17 @@ const BlogPanel: React.FC<BlogPanelProps> = ({ posts }) => {
       )}
 
       {/* Grid Posts */}
-      <section className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+      <section className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
         {gridPosts.map((post, idx) => (
-          <button type="button" key={post.id} onClick={() => setActivePost(post)} className="text-left glass-panel rounded-[2.5rem] border border-white/5 overflow-hidden flex flex-col group hover:border-primary/30 transition-all">
-            <div className="h-56 relative overflow-hidden">
+          <button type="button" key={post.id} onClick={() => setActivePost(post)} className="text-left glass-panel rounded-3xl sm:rounded-[2.5rem] border border-white/5 overflow-hidden flex flex-col group hover:border-primary/30 transition-all">
+            <div className="h-48 sm:h-56 relative overflow-hidden">
               <img src={post.image} className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700" alt="Blog" />
               <div className="absolute inset-0 bg-gradient-to-t from-black to-transparent opacity-40" />
               <div className="absolute top-4 left-4 px-3 py-1 bg-black/60 backdrop-blur-md rounded-lg text-[8px] font-black text-white uppercase tracking-widest">
                 {post.category}
               </div>
             </div>
-            <div className="p-8 flex flex-col flex-grow space-y-4">
+            <div className="p-5 sm:p-8 flex flex-col flex-grow space-y-3 sm:space-y-4">
               <div className="flex items-center gap-2 text-[8px] font-black text-gray-600 uppercase tracking-widest">
                 <Clock size={10} /> {post.date}
               </div>

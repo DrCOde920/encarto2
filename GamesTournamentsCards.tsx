@@ -152,20 +152,20 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
   return (
     <div className="space-y-10">
       {/* Search & Filter Deck Header */}
-      <div className="glass-panel p-5 sm:p-6 rounded-3xl border border-purple-500/30 shadow-[0_0_35px_rgba(168,85,247,0.18)] bg-[#0d0824]/90 backdrop-blur-xl relative overflow-hidden">
+      <div className="glass-panel p-4 sm:p-6 rounded-2xl sm:rounded-3xl border border-purple-500/30 shadow-[0_0_35px_rgba(168,85,247,0.18)] bg-[#0d0824]/90 backdrop-blur-xl relative overflow-hidden">
         <div className="absolute top-0 right-0 w-96 h-40 bg-gradient-to-l from-cyan-500/10 via-purple-600/10 to-transparent pointer-events-none rounded-full blur-3xl" />
         
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 relative z-10">
-          <div>
-            <div className="flex items-center gap-2 mb-1.5">
-              <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-widest bg-purple-950/80 text-purple-300 border border-purple-500/40 shadow-[0_0_12px_rgba(168,85,247,0.4)]">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2 mb-1.5">
+              <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-widest bg-purple-950/80 text-purple-300 border border-purple-500/40 shadow-[0_0_12px_rgba(168,85,247,0.4)]">
                 <Sparkles size={11} className="text-cyan-300" /> Card Showcase
               </span>
               <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider">
                 Real-Time Arena & Circuits
               </span>
             </div>
-            <h3 className="text-2xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-200 via-white to-cyan-200 uppercase tracking-tight">
+            <h3 className="text-xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-200 via-white to-cyan-200 uppercase tracking-tight">
               Games, Tournaments & Action Deck
             </h3>
           </div>
@@ -293,19 +293,19 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
                   <div className="absolute inset-0 bg-gradient-to-t from-[#0f0a28] via-[#0f0a28]/40 to-transparent" />
                   
                   {/* Top Badges */}
-                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2">
-                    <span className="px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest bg-black/70 backdrop-blur-md text-cyan-300 border border-cyan-500/40 shadow-sm flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse" />
-                      {game.genre}
+                  <div className="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-1.5">
+                    <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[8px] sm:text-[9px] font-black uppercase tracking-wider bg-black/75 backdrop-blur-md text-cyan-300 border border-cyan-500/40 shadow-sm flex items-center gap-1 truncate max-w-[55%]">
+                      <span className="w-1.5 h-1.5 rounded-full bg-cyan-400 animate-pulse shrink-0" />
+                      <span className="truncate">{game.genre}</span>
                     </span>
 
                     {game.badge && (
-                      <span className={`px-2.5 py-1 rounded-lg text-[8px] font-black uppercase tracking-wider backdrop-blur-md shadow-sm border ${
+                      <span className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[8px] font-black uppercase tracking-wider backdrop-blur-md shadow-sm border shrink-0 ${
                         game.badge === 'FLAGSHIP TITLE'
-                          ? 'bg-purple-900/80 text-purple-200 border-purple-400/60 shadow-[0_0_12px_rgba(168,85,247,0.5)]'
+                          ? 'bg-purple-900/85 text-purple-200 border-purple-400/60 shadow-[0_0_12px_rgba(168,85,247,0.5)]'
                           : game.badge === 'PLAYABLE NOW'
-                          ? 'bg-emerald-900/80 text-emerald-200 border-emerald-400/60 shadow-[0_0_12px_rgba(52,211,153,0.5)]'
-                          : 'bg-amber-900/80 text-amber-200 border-amber-400/60'
+                          ? 'bg-emerald-900/85 text-emerald-200 border-emerald-400/60 shadow-[0_0_12px_rgba(52,211,153,0.5)]'
+                          : 'bg-amber-900/85 text-amber-200 border-amber-400/60'
                       }`}>
                         {game.badge}
                       </span>
@@ -324,9 +324,9 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
                 </div>
 
                 {/* Content */}
-                <div className="p-5 flex flex-col flex-grow space-y-4">
+                <div className="p-4 sm:p-5 flex flex-col flex-grow space-y-3 sm:space-y-4">
                   <div>
-                    <h5 className="text-lg font-black text-white uppercase tracking-tight group-hover:text-cyan-200 transition-colors">
+                    <h5 className="text-base sm:text-lg font-black text-white uppercase tracking-tight group-hover:text-cyan-200 transition-colors">
                       {game.name}
                     </h5>
                     <p className="text-[11px] text-zinc-400 leading-relaxed line-clamp-2 mt-1">
@@ -360,16 +360,16 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
                   <div className="mt-auto pt-2 grid grid-cols-2 gap-2">
                     <button
                       onClick={() => onPlayGame(game)}
-                      className="w-full py-2.5 bg-gradient-to-r from-purple-600 to-cyan-500 hover:from-purple-500 hover:to-cyan-400 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-[0_0_15px_rgba(168,85,247,0.4)] hover:shadow-[0_0_22px_rgba(56,189,248,0.6)] active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="w-full py-2.5 px-2.5 bg-gradient-to-r from-purple-600 to-cyan-500 hover:from-purple-500 hover:to-cyan-400 text-white rounded-xl text-[10px] font-black uppercase tracking-wider shadow-[0_0_15px_rgba(168,85,247,0.4)] hover:shadow-[0_0_22px_rgba(56,189,248,0.6)] active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer min-h-[42px]"
                     >
-                      <Play size={12} className="fill-white" /> Play Now
+                      <Play size={12} className="fill-white shrink-0" /> <span>Play Now</span>
                     </button>
 
                     <button
                       onClick={() => handleStartQuickMatch(game)}
-                      className="w-full py-2.5 bg-purple-950/60 hover:bg-purple-900/80 text-purple-200 hover:text-white rounded-xl text-[10px] font-black uppercase tracking-widest border border-purple-500/30 hover:border-cyan-400/40 active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer"
+                      className="w-full py-2.5 px-2.5 bg-purple-950/60 hover:bg-purple-900/80 text-purple-200 hover:text-white rounded-xl text-[10px] font-black uppercase tracking-wider border border-purple-500/30 hover:border-cyan-400/40 active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer min-h-[42px]"
                     >
-                      <Zap size={12} className="text-cyan-300" /> Scrim Duel
+                      <Zap size={12} className="text-cyan-300 shrink-0" /> <span>Scrim Duel</span>
                     </button>
                   </div>
                 </div>
@@ -427,46 +427,46 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0e0a24] via-[#0e0a24]/40 to-transparent" />
 
                     {/* Status badge */}
-                    <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
-                      <span className={`px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-widest backdrop-blur-md border ${
+                    <div className="absolute top-2.5 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-1.5">
+                      <span className={`px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[8px] sm:text-[9px] font-black uppercase tracking-wider backdrop-blur-md border shrink-0 ${
                         t.status === 'active'
-                          ? 'bg-rose-950/80 text-rose-300 border-rose-500/50 shadow-[0_0_12px_rgba(244,63,94,0.6)] flex items-center gap-1.5'
+                          ? 'bg-rose-950/85 text-rose-300 border-rose-500/50 shadow-[0_0_12px_rgba(244,63,94,0.6)] flex items-center gap-1.5'
                           : t.status === 'completed'
-                          ? 'bg-zinc-900/80 text-zinc-400 border-white/10'
-                          : 'bg-emerald-950/80 text-emerald-300 border-emerald-500/40 shadow-[0_0_10px_rgba(16,185,129,0.3)] flex items-center gap-1.5'
+                          ? 'bg-zinc-900/85 text-zinc-400 border-white/10'
+                          : 'bg-emerald-950/85 text-emerald-300 border-emerald-500/40 shadow-[0_0_10px_rgba(16,185,129,0.3)] flex items-center gap-1.5'
                       }`}>
                         {t.status === 'active' && <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />}
                         {t.status === 'upcoming' && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />}
                         {t.status === 'active' ? 'LIVE NOW 🔴' : t.status === 'completed' ? 'COMPLETED' : 'REGISTRATION OPEN'}
                       </span>
 
-                      <span className="px-2.5 py-1 rounded-lg text-[9px] font-black uppercase tracking-wider bg-black/70 backdrop-blur-md text-purple-300 border border-purple-500/30">
+                      <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[8px] sm:text-[9px] font-black uppercase tracking-wider bg-black/75 backdrop-blur-md text-purple-300 border border-purple-500/30 truncate max-w-[48%]">
                         {t.game}
                       </span>
                     </div>
 
                     {/* Prize pool overlay */}
-                    <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-end justify-between">
-                      <div>
+                    <div className="absolute bottom-2.5 left-3.5 right-3.5 flex items-end justify-between gap-2">
+                      <div className="min-w-0">
                         <p className="text-[9px] font-bold text-zinc-400 uppercase tracking-widest">Guaranteed Prize</p>
-                        <p className="text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-200 to-cyan-300 font-mono drop-shadow-[0_0_10px_rgba(251,191,36,0.6)]">
+                        <p className="text-base sm:text-xl font-black text-transparent bg-clip-text bg-gradient-to-r from-yellow-300 via-amber-200 to-cyan-300 font-mono drop-shadow-[0_0_10px_rgba(251,191,36,0.6)] truncate">
                           {t.prize}
                         </p>
                       </div>
-                      <span className="text-[10px] font-black text-zinc-300 bg-black/60 backdrop-blur-md px-2 py-0.5 rounded-md border border-white/10">
+                      <span className="text-[10px] font-black text-zinc-300 bg-black/75 backdrop-blur-md px-2 py-0.5 rounded-md border border-white/10 whitespace-nowrap shrink-0">
                         Fee: {t.entryFee} M3GA
                       </span>
                     </div>
                   </div>
 
                   {/* Content & Details */}
-                  <div className="p-6 flex flex-col flex-grow space-y-4">
+                  <div className="p-4 sm:p-6 flex flex-col flex-grow space-y-3 sm:space-y-4">
                     <div>
-                      <h5 className="text-lg font-black text-white uppercase tracking-tight group-hover:text-cyan-300 transition-colors">
+                      <h5 className="text-base sm:text-lg font-black text-white uppercase tracking-tight group-hover:text-cyan-300 transition-colors">
                         {t.name}
                       </h5>
                       <div className="flex items-center gap-2 text-[10px] font-bold text-zinc-400 mt-1">
-                        <Clock size={12} className="text-cyan-400" />
+                        <Clock size={12} className="text-cyan-400 shrink-0" />
                         <span>{t.date}</span>
                       </div>
                     </div>
@@ -488,26 +488,26 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
                     </div>
 
                     {/* Action buttons */}
-                    <div className="pt-2 mt-auto grid grid-cols-2 gap-2.5">
+                    <div className="pt-2 mt-auto grid grid-cols-2 gap-2">
                       {registered ? (
-                        <div className="py-2.5 bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 rounded-xl text-[9px] font-black uppercase tracking-widest flex items-center justify-center gap-1.5 shadow-[0_0_12px_rgba(16,185,129,0.3)]">
-                          <CheckCircle2 size={13} /> Pass Issued
+                        <div className="py-2.5 px-2.5 bg-emerald-950/80 border border-emerald-500/40 text-emerald-300 rounded-xl text-[9px] font-black uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-[0_0_12px_rgba(16,185,129,0.3)] min-h-[42px]">
+                          <CheckCircle2 size={13} className="shrink-0" /> <span>Pass Issued</span>
                         </div>
                       ) : (
                         <button
                           onClick={() => handleRegister(t)}
                           disabled={t.status === 'completed'}
-                          className="py-2.5 bg-gradient-to-r from-purple-600 via-indigo-600 to-cyan-500 hover:from-purple-500 hover:to-cyan-400 text-white rounded-xl text-[10px] font-black uppercase tracking-widest shadow-[0_0_15px_rgba(168,85,247,0.4)] hover:shadow-[0_0_22px_rgba(56,189,248,0.6)] active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                          className="py-2.5 px-2.5 bg-gradient-to-r from-purple-600 via-indigo-600 to-cyan-500 hover:from-purple-500 hover:to-cyan-400 text-white rounded-xl text-[10px] font-black uppercase tracking-wider shadow-[0_0_15px_rgba(168,85,247,0.4)] hover:shadow-[0_0_22px_rgba(56,189,248,0.6)] active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50 min-h-[42px]"
                         >
-                          <Zap size={12} className="text-cyan-200" /> Register Now
+                          <Zap size={12} className="text-cyan-200 shrink-0" /> <span>Register Now</span>
                         </button>
                       )}
 
                       <button
                         onClick={() => setViewingTournament(t)}
-                        className="py-2.5 bg-purple-950/50 hover:bg-purple-900/70 text-purple-200 hover:text-white rounded-xl text-[10px] font-black uppercase tracking-widest border border-purple-500/30 hover:border-cyan-400/40 active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer"
+                        className="py-2.5 px-2.5 bg-purple-950/50 hover:bg-purple-900/70 text-purple-200 hover:text-white rounded-xl text-[10px] font-black uppercase tracking-wider border border-purple-500/30 hover:border-cyan-400/40 active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer min-h-[42px]"
                       >
-                        <Shield size={12} className="text-purple-300" /> Rules & Bracket
+                        <Shield size={12} className="text-purple-300 shrink-0" /> <span>Rules & Bracket</span>
                       </button>
                     </div>
                   </div>
@@ -522,60 +522,78 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
       {/* 3. RELATED CARDS (FIXTURES, DUELS, DAILY QUESTS)         */}
       {/* ======================================================== */}
       {(activeTab === 'all' || activeTab === 'fixtures' || activeTab === 'quests') && (
-        <div className="grid lg:grid-cols-2 gap-8 pt-2">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8 pt-2 w-full min-w-0">
           {/* Matches & Head-to-Head Fixtures Cards */}
           {(activeTab === 'all' || activeTab === 'fixtures') && (
-            <section className="space-y-4">
-              <div className="flex items-center justify-between px-1">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center">
+            <section className="space-y-4 min-w-0 w-full overflow-hidden">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-1 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-xl bg-rose-500/20 text-rose-400 border border-rose-500/30 flex items-center justify-center shrink-0">
                     <Swords size={16} />
                   </div>
-                  <div>
-                    <h4 className="text-lg font-black text-white uppercase tracking-tight">Active Fixture Cards</h4>
-                    <p className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest">Head-to-head live & upcoming duels</p>
+                  <div className="min-w-0">
+                    <h4 className="text-base sm:text-lg font-black text-white uppercase tracking-tight truncate">Active Fixture Cards</h4>
+                    <p className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest truncate">Head-to-head live & upcoming duels</p>
                   </div>
                 </div>
                 {onOpenFixtures && (
-                  <button onClick={onOpenFixtures} className="text-[10px] font-black text-cyan-300 uppercase tracking-widest flex items-center gap-1 hover:text-white">
+                  <button onClick={onOpenFixtures} className="text-[10px] font-black text-cyan-300 uppercase tracking-widest flex items-center gap-1 hover:text-white shrink-0 cursor-pointer">
                     Full Schedule <ChevronRight size={12} />
                   </button>
                 )}
               </div>
 
-              <div className="space-y-3.5">
+              <div className="space-y-3 w-full min-w-0">
                 {filteredFixtures.slice(0, 3).map((f) => (
                   <div 
                     key={f.id}
-                    className="glass-panel p-4 sm:p-5 rounded-2xl border border-purple-500/20 hover:border-cyan-400/40 bg-[#0d0922]/80 transition-all flex flex-col sm:flex-row items-center justify-between gap-4 group"
+                    className="glass-panel p-3.5 sm:p-4 rounded-2xl border border-purple-500/20 hover:border-cyan-400/40 bg-[#0d0922]/85 transition-all flex flex-col gap-2.5 group w-full min-w-0 overflow-hidden"
                   >
-                    <div className="space-y-1 w-full sm:w-auto text-center sm:text-left">
-                      <span className="text-[9px] font-black text-purple-300 uppercase px-2 py-0.5 rounded bg-purple-950/60 border border-purple-500/25">
+                    {/* Top Row: Tournament & Schedule Time */}
+                    <div className="flex items-center justify-between gap-2 w-full min-w-0">
+                      <span className="text-[9px] font-black text-purple-300 uppercase px-2 py-0.5 rounded bg-purple-950/60 border border-purple-500/25 truncate max-w-[55%]">
                         {f.tournamentName}
                       </span>
-                      <div className="flex items-center justify-center sm:justify-start gap-1 text-[10px] font-bold text-zinc-400 mt-1">
-                        <Clock size={11} className="text-rose-400" /> {f.time} • {f.date}
+                      <div className="flex items-center gap-1 text-[10px] font-bold text-zinc-400 shrink-0">
+                        <Clock size={11} className="text-rose-400 shrink-0" />
+                        <span>{f.time} • {f.date}</span>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-center gap-3 w-full sm:w-auto">
-                      <span className="text-xs font-black text-white uppercase text-right truncate max-w-[110px] sm:max-w-[130px]">
-                        {f.teamA}
-                      </span>
-                      <div className="px-2.5 py-1 rounded-lg bg-black/60 border border-purple-500/30 text-[9px] font-black text-cyan-300 font-mono">
-                        VS
-                      </div>
-                      <span className="text-xs font-black text-white uppercase truncate max-w-[110px] sm:max-w-[130px]">
-                        {f.teamB}
-                      </span>
-                    </div>
+                    {/* Matchup Box + Predict Action */}
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 w-full min-w-0">
+                      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 bg-black/45 px-2.5 py-2 rounded-xl border border-purple-500/20 flex-1 min-w-0">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <div className="w-6 h-6 rounded-lg bg-purple-900/50 border border-purple-400/30 flex items-center justify-center text-[10px] font-black text-cyan-300 shrink-0">
+                            {f.teamA.charAt(0)}
+                          </div>
+                          <span className="text-[11px] sm:text-xs font-black text-white uppercase truncate">
+                            {f.teamA}
+                          </span>
+                        </div>
 
-                    <button 
-                      onClick={onOpenFixtures}
-                      className="px-3.5 py-1.5 rounded-xl bg-purple-950/60 hover:bg-purple-900/80 border border-purple-500/30 text-[9px] font-black text-purple-200 hover:text-white uppercase tracking-wider shrink-0 cursor-pointer"
-                    >
-                      Predict
-                    </button>
+                        <div className="px-2 py-0.5 rounded-md bg-purple-950/80 border border-purple-500/40 text-[9px] font-black text-cyan-300 font-mono shrink-0">
+                          VS
+                        </div>
+
+                        <div className="flex items-center justify-end gap-1.5 min-w-0">
+                          <span className="text-[11px] sm:text-xs font-black text-white uppercase truncate text-right">
+                            {f.teamB}
+                          </span>
+                          <div className="w-6 h-6 rounded-lg bg-blue-900/50 border border-blue-400/30 flex items-center justify-center text-[10px] font-black text-purple-300 shrink-0">
+                            {f.teamB.charAt(0)}
+                          </div>
+                        </div>
+                      </div>
+
+                      <button 
+                        onClick={onOpenFixtures}
+                        className="w-full sm:w-auto px-3.5 py-2 rounded-xl bg-purple-950/60 hover:bg-purple-900/80 border border-purple-500/30 text-[10px] font-black text-purple-200 hover:text-white uppercase tracking-wider shrink-0 cursor-pointer min-h-[38px] flex items-center justify-center gap-1"
+                      >
+                        <span>Predict</span>
+                        <ChevronRight size={12} className="text-cyan-300" />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -584,29 +602,29 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
 
           {/* Daily Quests & Bounties Cards */}
           {(activeTab === 'all' || activeTab === 'quests') && (
-            <section className="space-y-4">
-              <div className="flex items-center justify-between px-1">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center">
+            <section className="space-y-4 min-w-0 w-full overflow-hidden">
+              <div className="flex items-center justify-between px-1 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-8 h-8 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0">
                     <Gift size={16} />
                   </div>
-                  <div>
-                    <h4 className="text-lg font-black text-white uppercase tracking-tight">Daily Quests & Bounties</h4>
-                    <p className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest">Complete challenges for M3GA coins & XP</p>
+                  <div className="min-w-0">
+                    <h4 className="text-base sm:text-lg font-black text-white uppercase tracking-tight truncate">Daily Quests & Bounties</h4>
+                    <p className="text-[9px] text-zinc-400 font-bold uppercase tracking-widest truncate">Complete challenges for M3GA coins & XP</p>
                   </div>
                 </div>
               </div>
 
-              <div className="space-y-3.5">
+              <div className="space-y-3 w-full min-w-0">
                 {filteredQuests.slice(0, 3).map((q) => (
                   <div 
                     key={q.id}
-                    className="glass-panel p-4 sm:p-5 rounded-2xl border border-purple-500/20 hover:border-amber-400/40 bg-[#0d0922]/80 transition-all flex flex-col sm:flex-row items-center justify-between gap-4"
+                    className="glass-panel p-3.5 sm:p-5 rounded-2xl border border-purple-500/20 hover:border-amber-400/40 bg-[#0d0922]/85 transition-all flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 w-full min-w-0 overflow-hidden"
                   >
-                    <div className="space-y-2 flex-grow w-full sm:w-auto">
-                      <div className="flex items-center justify-between sm:justify-start gap-2">
-                        <h5 className="text-xs font-black text-white uppercase">{q.title}</h5>
-                        <span className="text-[9px] font-mono text-cyan-300 font-extrabold px-1.5 py-0.5 rounded bg-cyan-950/60 border border-cyan-500/30">
+                    <div className="space-y-2 flex-grow w-full sm:w-auto min-w-0">
+                      <div className="flex items-center justify-between sm:justify-start gap-2 min-w-0">
+                        <h5 className="text-xs font-black text-white uppercase truncate">{q.title}</h5>
+                        <span className="text-[9px] font-mono text-cyan-300 font-extrabold px-1.5 py-0.5 rounded bg-cyan-950/60 border border-cyan-500/30 shrink-0">
                           +{q.reward} M3GA
                         </span>
                       </div>
@@ -623,20 +641,20 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
                       </p>
                     </div>
 
-                    <div>
+                    <div className="w-full sm:w-auto flex justify-end shrink-0">
                       {q.claimed ? (
-                        <span className="text-[9px] font-black uppercase text-zinc-500 px-3 py-1.5 rounded-xl border border-white/5 bg-white/5">
+                        <span className="w-full sm:w-auto text-center text-[9px] font-black uppercase text-zinc-500 px-3 py-1.5 rounded-xl border border-white/5 bg-white/5">
                           Claimed ✓
                         </span>
                       ) : q.completed ? (
                         <button
                           onClick={() => handleClaimQuest(q)}
-                          className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-emerald-500 text-black font-black text-[9px] uppercase tracking-widest shadow-[0_0_15px_rgba(245,158,11,0.5)] hover:scale-105 active:scale-95 transition-all cursor-pointer flex items-center gap-1"
+                          className="w-full sm:w-auto justify-center px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-emerald-500 text-black font-black text-[9px] uppercase tracking-widest shadow-[0_0_15px_rgba(245,158,11,0.5)] hover:scale-105 active:scale-95 transition-all cursor-pointer flex items-center gap-1 min-h-[38px]"
                         >
                           <Coins size={12} /> Claim Reward
                         </button>
                       ) : (
-                        <span className="text-[9px] font-bold text-zinc-400 uppercase px-3 py-1.5 rounded-xl bg-purple-950/40 border border-purple-500/20">
+                        <span className="w-full sm:w-auto text-center text-[9px] font-bold text-zinc-400 uppercase px-3 py-1.5 rounded-xl bg-purple-950/40 border border-purple-500/20">
                           In Progress
                         </span>
                       )}
@@ -653,19 +671,19 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
       {/* MODAL 1: TOURNAMENT RULES & BRACKET VIEWER               */}
       {/* ======================================================== */}
       {viewingTournament && (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4 sm:p-6 bg-black/90 backdrop-blur-xl animate-in fade-in duration-300">
-          <div className="glass-panel w-full max-w-4xl max-h-[90vh] rounded-[2.5rem] border border-cyan-400/40 shadow-[0_0_50px_rgba(6,182,212,0.3)] bg-[#0d0924]/95 flex flex-col overflow-hidden animate-in zoom-in-95 duration-300">
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center p-3 sm:p-6 bg-black/90 backdrop-blur-xl animate-in fade-in duration-300">
+          <div className="glass-panel w-full max-w-4xl max-h-[90vh] rounded-3xl sm:rounded-[2.5rem] border border-cyan-400/40 shadow-[0_0_50px_rgba(6,182,212,0.3)] bg-[#0d0924]/95 flex flex-col overflow-hidden animate-in zoom-in-95 duration-300">
             {/* Modal Header */}
-            <div className="p-6 sm:p-8 border-b border-purple-500/25 flex items-center justify-between sticky top-0 bg-[#090518]/90 backdrop-blur-md z-10">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-purple-600 to-cyan-500 flex items-center justify-center text-white shadow-[0_0_15px_rgba(168,85,247,0.5)]">
-                  <Trophy size={24} />
+            <div className="p-4 sm:p-8 border-b border-purple-500/25 flex items-center justify-between gap-3 sticky top-0 bg-[#090518]/90 backdrop-blur-md z-10">
+              <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+                <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-gradient-to-br from-purple-600 to-cyan-500 flex items-center justify-center text-white shadow-[0_0_15px_rgba(168,85,247,0.5)] shrink-0">
+                  <Trophy size={20} />
                 </div>
-                <div>
-                  <h3 className="text-xl sm:text-2xl font-black text-white uppercase tracking-tight">
+                <div className="min-w-0">
+                  <h3 className="text-base sm:text-2xl font-black text-white uppercase tracking-tight truncate">
                     {viewingTournament.name}
                   </h3>
-                  <div className="flex items-center gap-2 mt-0.5">
+                  <div className="flex flex-wrap items-center gap-2 mt-0.5">
                     <span className="text-[9px] font-black text-cyan-300 uppercase px-2 py-0.5 rounded bg-cyan-950/80 border border-cyan-500/40">
                       {viewingTournament.game}
                     </span>
@@ -678,16 +696,16 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
 
               <button 
                 onClick={() => setViewingTournament(null)}
-                className="p-2.5 rounded-full bg-purple-950/60 hover:bg-purple-900/80 text-zinc-400 hover:text-white border border-purple-500/30 transition-all cursor-pointer"
+                className="p-2 sm:p-2.5 rounded-full bg-purple-950/60 hover:bg-purple-900/80 text-zinc-400 hover:text-white border border-purple-500/30 transition-all cursor-pointer shrink-0"
               >
                 <X size={18} />
               </button>
             </div>
 
             {/* Modal Body */}
-            <div className="overflow-y-auto custom-scrollbar p-6 sm:p-8 space-y-8">
+            <div className="overflow-y-auto custom-scrollbar p-4 sm:p-8 space-y-6 sm:space-y-8">
               {/* Prize & Status summary banner */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-5 rounded-2xl bg-[#140e32] border border-purple-500/25">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4 p-4 sm:p-5 rounded-2xl bg-[#140e32] border border-purple-500/25">
                 <div>
                   <p className="text-[9px] font-bold text-zinc-400 uppercase">Prize Pool</p>
                   <p className="text-lg font-black text-amber-300 font-mono">{viewingTournament.prize}</p>
@@ -821,9 +839,9 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
       {/* MODAL 2: TICKET PASS CONFIRMATION MODAL                  */}
       {/* ======================================================== */}
       {successTicket && (
-        <div className="fixed inset-0 z-[1100] flex items-center justify-center p-4 sm:p-6 bg-black/90 backdrop-blur-xl animate-in fade-in duration-300">
-          <div className="glass-panel w-full max-w-md rounded-[2.5rem] overflow-hidden border border-cyan-400 shadow-[0_0_40px_rgba(6,182,212,0.4)] bg-[#0d0924]/95 animate-in zoom-in-95 duration-400">
-            <div className="p-8 flex flex-col items-center text-center space-y-5">
+        <div className="fixed inset-0 z-[1100] flex items-center justify-center p-3 sm:p-6 bg-black/90 backdrop-blur-xl animate-in fade-in duration-300">
+          <div className="glass-panel w-full max-w-md rounded-3xl sm:rounded-[2.5rem] overflow-hidden border border-cyan-400 shadow-[0_0_40px_rgba(6,182,212,0.4)] bg-[#0d0924]/95 animate-in zoom-in-95 duration-400">
+            <div className="p-5 sm:p-8 flex flex-col items-center text-center space-y-5">
               <div className="w-16 h-16 bg-gradient-to-br from-purple-600 to-cyan-500 rounded-full flex items-center justify-center text-white shadow-[0_0_20px_rgba(56,189,248,0.7)] animate-bounce">
                 <CheckCircle2 size={36} />
               </div>
@@ -855,8 +873,8 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
       {/* MODAL 3: QUICK SCRIM / MATCHMAKING MODAL                 */}
       {/* ======================================================== */}
       {showQuickMatchModal && (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center p-4 sm:p-6 bg-black/90 backdrop-blur-xl animate-in fade-in duration-300">
-          <div className="glass-panel w-full max-w-md rounded-[2.5rem] border border-purple-500/40 shadow-[0_0_40px_rgba(168,85,247,0.35)] bg-[#0d0924]/95 p-8 flex flex-col items-center text-center space-y-6">
+        <div className="fixed inset-0 z-[1000] flex items-center justify-center p-3 sm:p-6 bg-black/90 backdrop-blur-xl animate-in fade-in duration-300">
+          <div className="glass-panel w-full max-w-md rounded-3xl sm:rounded-[2.5rem] border border-purple-500/40 shadow-[0_0_40px_rgba(168,85,247,0.35)] bg-[#0d0924]/95 p-5 sm:p-8 flex flex-col items-center text-center space-y-6">
             <div className="w-16 h-16 rounded-2xl bg-purple-950/80 border border-purple-500/50 flex items-center justify-center text-cyan-300 shadow-[0_0_20px_rgba(168,85,247,0.5)]">
               <Zap size={32} className="animate-pulse" />
             </div>

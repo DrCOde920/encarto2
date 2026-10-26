@@ -1,9 +1,21 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { juice } from './utils/juice.ts';
 
 export const StardustBackground: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [settings, setSettings] = useState(() => juice.getSettings());
 
   useEffect(() => {
+    return juice.subscribe(() => {
+      setSettings(juice.getSettings());
+    });
+  }, []);
+
+  const isLowPowerOrDataSaver = settings.dataSaver || settings.graphicsQuality === 'low';
+
+  useEffect(() => {
+    if (isLowPowerOrDataSaver) return;
+
     const canvas = canvasRef.current;
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
@@ -12,8 +24,9 @@ export const StardustBackground: React.FC = () => {
     let animId: number;
     let isHidden = document.hidden;
 
-    // Check prefers-reduced-motion
-    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const prefersReducedMotion =
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const updateSize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -46,7 +59,6 @@ export const StardustBackground: React.FC = () => {
     const isMobile = width < 768;
     const particleCount = isMobile ? 20 : 40;
 
-    // Pre-render small radial gradient sprite for glow (no runtime blur filters)
     const createSprite = (color: string) => {
       const c = document.createElement('canvas');
       const size = 32;
@@ -67,7 +79,7 @@ export const StardustBackground: React.FC = () => {
     const purpleSprite = createSprite('rgba(168, 85, 247, 0.9)');
     const blueSprite = createSprite('rgba(59, 130, 246, 0.9)');
 
-    interface Particle {
+    interface StarParticle {
       x: number;
       y: number;
       vy: number;
@@ -78,7 +90,7 @@ export const StardustBackground: React.FC = () => {
       alphaSpeed: number;
     }
 
-    const particles: Particle[] = [];
+    const particles: StarParticle[] = [];
     for (let i = 0; i < particleCount; i++) {
       particles.push({
         x: Math.random() * width,
@@ -136,20 +148,20 @@ export const StardustBackground: React.FC = () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       cancelAnimationFrame(animId);
     };
-  }, []);
+  }, [isLowPowerOrDataSaver]);
+
+  // In Data Saver or Low Graphics mode, render a lightweight static midnight gradient with zero animated canvas or blurs
+  if (isLowPowerOrDataSaver) {
+    return <div className="encarto-bg-container" data-datasaver="true" />;
+  }
 
   return (
-    <div className="encarto-bg-container">
-      {/* Layer 1: Midnight base gradient & drifting blobs */}
+    <div className="encarto-bg-container" data-datasaver="false">
       <div className="encarto-blob-layer">
         <div className="encarto-blob encarto-blob-purple" />
         <div className="encarto-blob encarto-blob-blue" />
       </div>
-
-      {/* Layer 2: Floating glowing particles canvas */}
       <canvas ref={canvasRef} className="encarto-canvas-layer" />
-
-      {/* Optional: Perspective neon grid at bottom */}
       <div className="encarto-grid-layer" />
     </div>
   );

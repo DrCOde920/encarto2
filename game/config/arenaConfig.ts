@@ -83,4 +83,9 @@ export interface PlayerHUDState {
   matchTimeRemaining: number;
   status: GameStateStatus;
   stats: CombatStats;
+  actionsPerformed?: {
+    moved: boolean;
+    attacked: boolean;
+    dashed: boolean;
+  };
 }

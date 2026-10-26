@@ -22,23 +22,65 @@ import {
   Rocket,
   CircleDot,
   Check,
-  AlertTriangle
+  AlertTriangle,
+  UserPlus,
+  UserCheck,
+  CalendarClock,
+  Send,
+  Plus,
+  Smartphone,
+  RotateCw
 } from 'lucide-react';
 import { PlayerProfile } from './types.ts';
-import { EncartoArena } from './game/EncartoArena.tsx';
 import { GameMode } from './game/config/arenaConfig.ts';
 import { BotDifficulty } from './game/ai/botConfig.ts';
-import PvpStuntBikeRacing from './PvpStuntBikeRacing.tsx';
-import PvpCarRacing from './PvpCarRacing.tsx';
-import PvpChess from './PvpChess.tsx';
-import PvpCheckers from './PvpCheckers.tsx';
 import { useToast } from './ToastContext.tsx';
 import { triggerHaptic } from './haptics.ts';
 import { MatchVictoryModal } from './MatchVictoryModal.tsx';
+import { saveLastGameSession } from './guestManager.ts';
+import { juice } from './juice.ts';
+import { api } from './apiClient.ts';
+import { FullscreenGameShell } from './components/FullscreenGameShell.tsx';
+
+
+// Lazy-load individual games so initial page load bundle is minimal (< 2s on 4G)
+const EncartoArena = React.lazy(() => import('./game/EncartoArena.tsx').then(m => ({ default: m.EncartoArena })));
+const PvpStuntBikeRacing = React.lazy(() => import('./PvpStuntBikeRacing.tsx'));
+const PvpCarRacing = React.lazy(() => import('./PvpCarRacing.tsx'));
+const PvpChess = React.lazy(() => import('./PvpChess.tsx'));
+const PvpCheckers = React.lazy(() => import('./PvpCheckers.tsx'));
+
+const GameLoadingFallback: React.FC<{ title?: string }> = ({ title = 'Encarto Game' }) => (
+  <div className="flex flex-col items-center justify-center min-h-[500px] w-full rounded-3xl bg-[#07051a] border border-purple-500/30 p-8 text-center animate-pulse">
+    <div className="relative mb-5 flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-purple-600 via-indigo-600 to-cyan-500 p-0.5 shadow-[0_0_30px_rgba(168,85,247,0.5)]">
+      <div className="flex h-full w-full items-center justify-center rounded-[14px] bg-[#0b0826]">
+        <Gamepad2 size={30} className="text-cyan-300 animate-spin-slow" />
+      </div>
+    </div>
+    <h3 className="font-heading text-xl font-black uppercase tracking-wider text-white">
+      Booting {title}...
+    </h3>
+    <p className="mt-1 text-xs font-bold uppercase tracking-widest text-purple-300/80">
+      Streaming Arcade Physics & WebAssembly Netcode
+    </p>
+    <div className="mt-5 h-1.5 w-48 overflow-hidden rounded-full bg-white/10">
+      <div className="h-full w-2/3 animate-indeterminate bg-gradient-to-r from-purple-500 via-cyan-400 to-indigo-500 rounded-full" />
+    </div>
+  </div>
+);
 
 interface ArenaGameHubProps {
   profile: PlayerProfile;
   onBackToMain?: () => void;
+  onClaimAccount?: () => void;
+  onRunningStateChange?: (isRunning: boolean) => void;
+  isGuest?: boolean;
+  initialLaunch?: {
+    gameId: string;
+    mode?: any;
+    difficulty?: BotDifficulty;
+    botCount?: number;
+  };
 }
 
 export interface ArenaGameCard {
@@ -342,7 +384,14 @@ const GameCoverArtwork: React.FC<{ gameId: string; playable: boolean }> = ({ gam
   }
 };
 
-export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({ profile, onBackToMain }) => {
+export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({ 
+  profile, 
+  onBackToMain, 
+  onClaimAccount, 
+  onRunningStateChange,
+  isGuest = false,
+  initialLaunch,
+}) => {
   // Hub Filter State
   const [activeCategory, setActiveCategory] = useState<'all' | 'action' | 'racing' | 'strategy' | 'upcoming'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -351,15 +400,31 @@ export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({ profile, onBackToMai
   const [selectedGameForSetup, setSelectedGameForSetup] = useState<ArenaGameCard | null>(null);
 
   // Configuration Setup Options
-  const [setupModeType, setSetupModeType] = useState<'bot' | 'pvp'>('bot');
+  const [setupModeType, setSetupModeType] = useState<'bot' | 'pvp'>('pvp');
+  const [pvpOption, setPvpOption] = useState<'instant' | 'friend' | 'challenger'>('instant');
   const [botMode, setBotMode] = useState<GameMode>('BOT_DUEL');
   const [botDifficulty, setBotDifficulty] = useState<BotDifficulty>('NORMAL');
   const [botCount, setBotCount] = useState<number>(1);
   const [matchDuration, setMatchDuration] = useState<number>(120);
   const [pilotPerk, setPilotPerk] = useState<'plasma' | 'overdrive' | 'shield' | 'emp'>('plasma');
-  const [pvpStake, setPvpStake] = useState<number>(0);
+  const [pvpStake, setPvpStake] = useState<number>(10);
   const [pvpServer, setPvpServer] = useState<string>('eu-central');
   const { toast } = useToast();
+
+  // 3 Gaming Options Live State (Instant 10s, Friends, Challenger Board)
+  const [openInstantRequests, setOpenInstantRequests] = useState<any[]>([]);
+  const [myInstantRequest, setMyInstantRequest] = useState<any | null>(null);
+  const [instantRemainingMs, setInstantRemainingMs] = useState<number>(0);
+  const [friendsData, setFriendsData] = useState<{
+    friends: any[];
+    incomingRequests: any[];
+    outgoingRequests: any[];
+    suggestions: any[];
+  }>({ friends: [], incomingRequests: [], outgoingRequests: [], suggestions: [] });
+  const [challenges, setChallenges] = useState<any[]>([]);
+  const [challengeTime, setChallengeTime] = useState<string>('Today, 20:00 UTC');
+  const [challengeNotes, setChallengeNotes] = useState<string>('Open challenge! Send a request and I will agree on who to battle.');
+
   const [victoryModalData, setVictoryModalData] = useState<{
     isOpen: boolean;
     gameTitle: string;
@@ -374,15 +439,108 @@ export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({ profile, onBackToMai
   // 3-2-1 Countdown Animation State
   const [countdownValue, setCountdownValue] = useState<number | null>(null);
 
-  // Active Running Game Session
+  // Active Running Match State
   const [activeRunningGame, setActiveRunningGame] = useState<{
     card: ArenaGameCard;
     isPvP: boolean;
     botMode: GameMode;
     botDifficulty: BotDifficulty;
     botCount: number;
-    wager: number;
+    wager?: number;
+    opponentName?: string;
+    matchId?: string;
+    modeLabel?: string;
+    isBotOpponent?: boolean;
   } | null>(null);
+
+
+  // Notify parent component whether a match is actively running to maximize mobile viewport
+  useEffect(() => {
+    onRunningStateChange?.(Boolean(activeRunningGame));
+  }, [activeRunningGame, onRunningStateChange]);
+
+  // Auto-launch if initialLaunch provided (e.g. from Hero PLAY NOW or Continue Where You Left Off)
+  useEffect(() => {
+    if (initialLaunch?.gameId) {
+      const found = ARENA_GAMES.find(g => g.id === initialLaunch.gameId);
+      if (found) {
+        saveLastGameSession({
+          gameId: found.id,
+          gameTitle: found.title,
+          gameType: found.gameType as any,
+          mode: initialLaunch.mode || 'BOT_DUEL',
+          difficulty: initialLaunch.difficulty || 'NORMAL',
+          botCount: initialLaunch.botCount || 1,
+          timestamp: Date.now(),
+        });
+        setActiveRunningGame({
+          card: found,
+          isPvP: false,
+          botMode: initialLaunch.mode || 'BOT_DUEL',
+          botDifficulty: initialLaunch.difficulty || 'NORMAL',
+          botCount: initialLaunch.botCount || 1,
+          wager: 0,
+        });
+      }
+    }
+  }, [initialLaunch]);
+
+
+
+  const [fairPlayProfile, setFairPlayProfile] = useState<any | null>(null);
+
+  const refreshHubSocial = React.useCallback(async () => {
+    try {
+      const [fRes, iRes, cRes, fpRes] = await Promise.all([
+        api.getFriendsOverview(),
+        api.getOpenInstantRequests(),
+        api.getChallenges(),
+        api.getFairPlayStatus(),
+      ]);
+      if (fRes && !fRes.error) setFriendsData(fRes);
+      if (iRes?.requests) setOpenInstantRequests(iRes.requests);
+      if (cRes?.challenges) setChallenges(cRes.challenges);
+      if (fpRes?.status || fpRes?.profile) setFairPlayProfile(fpRes.status || fpRes.profile);
+    } catch {
+      // ignore transient error
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshHubSocial();
+  }, [refreshHubSocial, selectedGameForSetup]);
+
+  // 10s Instant Match Countdown -> Auto Bot Fallback
+  useEffect(() => {
+    if (!myInstantRequest || !selectedGameForSetup) return;
+    const interval = setInterval(async () => {
+      const elapsed = Date.now() - myInstantRequest.createdAt;
+      const rem = Math.max(0, 10000 - elapsed);
+      setInstantRemainingMs(rem);
+
+      if (rem <= 0) {
+        clearInterval(interval);
+        const res = await api.triggerInstantBotFallback(myInstantRequest.id);
+        const fallbackReq = res?.request || myInstantRequest;
+        setMyInstantRequest(null);
+        toast.info('10s Elapsed — Bot Deployed!', 'No human player accepted within 10s. Launching AI Bot match!');
+        setActiveRunningGame({
+          card: selectedGameForSetup,
+          isPvP: true,
+          botMode: 'BOT_DUEL',
+          botDifficulty,
+          botCount: 1,
+          wager: pvpStake,
+          opponentName: fallbackReq.opponentName || `TacticalBot-${botDifficulty}`,
+          matchId: fallbackReq.matchId || `bot-${Date.now()}`,
+          modeLabel: '1. Instant Match (10s Bot Fallback)',
+          isBotOpponent: true,
+        });
+        setSelectedGameForSetup(null);
+      }
+    }, 200);
+    return () => clearInterval(interval);
+  }, [myInstantRequest, selectedGameForSetup, botDifficulty, pvpStake, toast]);
 
   // Handle 3-2-1 countdown loop
   useEffect(() => {
@@ -390,12 +548,14 @@ export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({ profile, onBackToMai
 
     if (countdownValue > 0) {
       triggerHaptic('heavy');
+      juice.countdownBeep(false);
       const timer = setTimeout(() => {
         setCountdownValue(prev => (prev !== null ? prev - 1 : null));
       }, 950);
       return () => clearTimeout(timer);
     } else if (countdownValue === 0) {
       triggerHaptic('success');
+      juice.countdownBeep(true);
       toast.win("Match Initiated!", "Entering cyber-stadium combat matrix.");
       const launchTimer = setTimeout(() => {
         setCountdownValue(null);
@@ -408,28 +568,52 @@ export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({ profile, onBackToMai
   const handleOpenSetup = (game: ArenaGameCard) => {
     if (!game.playable) {
       triggerHaptic('light');
+      juice.sfx('click');
       toast.info(`Early Access Clearance`, `Registered interest for ${game.title}! Beta notify clearance granted.`);
       return;
     }
     triggerHaptic('medium');
+    juice.sfx('click');
     setSelectedGameForSetup(game);
-    setSetupModeType(game.defaultMode);
+    setSetupModeType('pvp');
     setCountdownValue(null);
   };
 
-  const handleStartCountdown = () => {
+  const handleStartCountdown = async () => {
     if (!selectedGameForSetup) return;
     triggerHaptic('heavy');
+    juice.sfx('click');
+
+    if (setupModeType === 'pvp' && pvpOption === 'instant') {
+      const res = await api.createInstantMatchRequest(selectedGameForSetup.gameType.toUpperCase(), pvpStake);
+      if (res?.error) {
+        toast.error('Fair-Play Enforcement', res.error);
+        return;
+      }
+      const req = res?.request || {
+        id: `inst-${Date.now()}`,
+        createdAt: Date.now(),
+        wager: pvpStake,
+      };
+      setInstantRemainingMs(10000);
+      setMyInstantRequest(req);
+      toast.info('Instant Match Broadcasted!', 'Waiting 10s for a random player before AI Bot fallback.');
+      return;
+    }
+
     setCountdownValue(3);
   };
 
   const handleAbortCountdown = () => {
     triggerHaptic('light');
+    juice.sfx('click');
     setCountdownValue(null);
+    setMyInstantRequest(null);
   };
 
   const handleGenericGameOver = (gameTitle: string, won: boolean, stats?: any) => {
     if (won) {
+      juice.victory();
       setVictoryModalData({
         isOpen: true,
         gameTitle,
@@ -442,6 +626,7 @@ export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({ profile, onBackToMai
       });
       toast.win(`Victory in ${gameTitle}!`, "+180 XP and +40 M3GA coins credited.");
     } else {
+      juice.defeat();
       toast.error(`Match Ended`, `Tactical match in ${gameTitle} concluded.`);
     }
   };
@@ -479,103 +664,102 @@ export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({ profile, onBackToMai
     return true;
   });
 
-  // If a game is currently running, render that specific game with an intuitive return header
+  // If a game is currently running, render that specific game in FullscreenGameShell with Tilt Alert
   if (activeRunningGame) {
-    const { card, isPvP, botMode: activeBotMode, botDifficulty: activeDifficulty, botCount: activeBotCount, wager } = activeRunningGame;
+    const {
+      card,
+      isPvP,
+      botMode: activeBotMode,
+      botDifficulty: activeDifficulty,
+      botCount: activeBotCount,
+      wager,
+      opponentName,
+      matchId,
+      modeLabel,
+      isBotOpponent,
+    } = activeRunningGame;
+
+    const subtitleText = modeLabel || (isPvP ? 'LIVE PVP MATCH' : `BOT ${activeDifficulty} • PILOT: ${profile.name}`);
     
     return (
-      <div className="flex flex-col h-full max-w-7xl mx-auto space-y-4 pb-12 animate-in fade-in duration-300">
-        {/* Game Active Session Navigation Bar */}
-        <div className="glass-panel px-4 sm:px-6 py-3 rounded-2xl border border-purple-400/40 flex flex-wrap items-center justify-between gap-3 bg-[#0b0b2b]/95 shadow-[0_0_25px_rgba(168,85,247,0.35)]">
-          <div className="flex items-center gap-3">
-            <button
-              onClick={handleReturnToHub}
-              className="px-4 py-2 bg-gradient-to-r from-purple-900/60 to-indigo-900/60 hover:from-purple-800 hover:to-indigo-800 text-white rounded-xl text-xs font-black uppercase tracking-wider transition-all border border-purple-400/50 hover:border-purple-300 shadow-[0_0_15px_rgba(168,85,247,0.4)] flex items-center gap-2 group cursor-pointer"
-            >
-              <ArrowLeft size={16} className="text-purple-300 group-hover:-translate-x-1 transition-transform" />
-              <span>Back to Games Hub</span>
-            </button>
-            <div className="hidden sm:block h-6 w-px bg-purple-500/30" />
-            <div>
-              <h3 className="font-heading text-base sm:text-lg text-white uppercase tracking-wider flex items-center gap-2">
-                <span>{card.title}</span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-purple-950/80 text-cyan-300 border border-purple-400/40">
-                  {isPvP ? '⚡ LIVE PVP MATCH' : `🤖 BOT ${activeDifficulty}`}
-                </span>
-              </h3>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5">
-            <button
-              onClick={() => {
-                handleReturnToHub();
-                setTimeout(() => handleOpenSetup(card), 50);
-              }}
-              className="px-3.5 py-1.5 rounded-xl bg-purple-950/70 border border-purple-400/40 text-purple-200 hover:text-white hover:border-purple-300 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 transition-colors cursor-pointer"
-              title="Change match rules, difficulty or mode"
-            >
-              <Sliders size={14} className="text-purple-300" />
-              <span>Change Setup</span>
-            </button>
-            <div className="px-3 py-1 bg-purple-950/90 border border-cyan-400/40 rounded-xl text-[11px] font-mono font-bold text-cyan-300 flex items-center gap-1.5">
-              <CircleDot size={12} className="text-green-400 animate-pulse" />
-              <span>Pilot: {profile.name}</span>
-            </div>
-          </div>
+      <FullscreenGameShell
+        title={card.title}
+        subtitle={subtitleText}
+        gameType={card.gameType}
+        requiresTilt={true}
+        hideHeader={card.gameType === 'encarto-arena'}
+        onExit={handleReturnToHub}
+        onChangeSetup={() => {
+          handleReturnToHub();
+          setTimeout(() => handleOpenSetup(card), 50);
+        }}
+      >
+        <div className="flex-1 w-full h-full min-h-0 flex flex-col">
+          <React.Suspense fallback={<GameLoadingFallback title={card.title} />}>
+            {card.gameType === 'encarto-arena' && (
+              <EncartoArena
+                onBackToHub={handleReturnToHub}
+                playerName={profile.name}
+                initialOnline={isPvP && isBotOpponent === false}
+                initialMode={activeBotMode}
+                initialDifficulty={activeDifficulty}
+                initialBotCount={activeBotCount}
+                isGuest={isGuest}
+                onClaimAccount={onClaimAccount}
+              />
+            )}
+            {card.gameType === 'bike' && (
+              <div className="flex-1 w-full h-full flex items-center justify-center p-2 sm:p-4">
+                <PvpStuntBikeRacing
+                  wager={wager ?? 0}
+                  opponentName={opponentName || (isPvP ? 'Online Challenger' : `GhostBot-${activeDifficulty}`)}
+                  matchId={matchId}
+                  isBotMatch={isBotOpponent ?? true}
+                  onExit={handleReturnToHub}
+                  onGameEnd={(winner) => handleGenericGameOver(card.title, winner === 'Player 1')}
+                />
+              </div>
+            )}
+            {card.gameType === 'car' && (
+              <div className="flex-1 w-full h-full flex items-center justify-center p-2 sm:p-4">
+                <PvpCarRacing
+                  wager={wager ?? 0}
+                  opponentName={opponentName || (isPvP ? 'SpeedRival-X' : `CircuitAI-${activeDifficulty}`)}
+                  matchId={matchId}
+                  isBotMatch={isBotOpponent ?? true}
+                  onExit={handleReturnToHub}
+                  onGameEnd={(winner) => handleGenericGameOver(card.title, winner === 'Player 1')}
+                />
+              </div>
+            )}
+            {card.gameType === 'chess' && (
+              <div className="flex-1 w-full h-full flex items-center justify-center p-2 sm:p-4">
+                <PvpChess
+                  wager={wager ?? 0}
+                  opponentName={opponentName || (isPvP ? 'Grandmaster-Pilot' : `ChessBot-${activeDifficulty}`)}
+                  matchId={matchId}
+                  isBotMatch={isBotOpponent ?? true}
+                  onExit={handleReturnToHub}
+                  onGameEnd={(winner) => handleGenericGameOver(card.title, winner === 'White')}
+                />
+              </div>
+            )}
+            {card.gameType === 'checkers' && (
+              <div className="flex-1 w-full h-full flex items-center justify-center p-2 sm:p-4">
+                <PvpCheckers
+                  wager={wager ?? 0}
+                  opponentName={opponentName || (isPvP ? 'Tactics-Master' : `CheckersAI-${activeDifficulty}`)}
+                  matchId={matchId}
+                  isBotMatch={isBotOpponent ?? true}
+                  onExit={handleReturnToHub}
+                  onGameEnd={(winner) => handleGenericGameOver(card.title, winner === 'Red')}
+                />
+              </div>
+            )}
+          </React.Suspense>
         </div>
 
-        {/* Game Render Area */}
-        <div className="flex-grow">
-          {card.gameType === 'encarto-arena' && (
-            <EncartoArena
-              onBackToHub={handleReturnToHub}
-              playerName={profile.name}
-              initialOnline={isPvP}
-              initialMode={activeBotMode}
-              initialDifficulty={activeDifficulty}
-              initialBotCount={activeBotCount}
-            />
-          )}
-          {card.gameType === 'bike' && (
-            <div className="h-[75vh] w-full">
-              <PvpStuntBikeRacing
-                wager={wager}
-                opponent={isPvP ? 'Online Challenger' : `GhostBot-${activeDifficulty}`}
-                onGameOver={(won?: any) => handleGenericGameOver(card.title, typeof won === 'boolean' ? won : true)}
-              />
-            </div>
-          )}
-          {card.gameType === 'car' && (
-            <div className="h-[75vh] w-full">
-              <PvpCarRacing
-                wager={wager}
-                opponent={isPvP ? 'SpeedRival-X' : `CircuitAI-${activeDifficulty}`}
-                onGameOver={(won?: any) => handleGenericGameOver(card.title, typeof won === 'boolean' ? won : true)}
-              />
-            </div>
-          )}
-          {card.gameType === 'chess' && (
-            <div className="h-[75vh] w-full">
-              <PvpChess
-                wager={wager}
-                opponent={isPvP ? 'Grandmaster-Pilot' : `ChessBot-${activeDifficulty}`}
-                onGameOver={(won?: any) => handleGenericGameOver(card.title, typeof won === 'boolean' ? won : true)}
-              />
-            </div>
-          )}
-          {card.gameType === 'checkers' && (
-            <div className="h-[75vh] w-full">
-              <PvpCheckers
-                wager={wager}
-                opponent={isPvP ? 'Tactics-Master' : `CheckersAI-${activeDifficulty}`}
-                onGameOver={(won?: any) => handleGenericGameOver(card.title, typeof won === 'boolean' ? won : true)}
-              />
-            </div>
-          )}
-        </div>
-
-        {/* Match Victory Overlay (Confetti removed from DOM after 3 seconds) */}
+        {/* Match Victory Overlay */}
         {victoryModalData && (
           <MatchVictoryModal
             isOpen={victoryModalData.isOpen}
@@ -596,7 +780,7 @@ export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({ profile, onBackToMai
             modeLabel={victoryModalData.modeLabel}
           />
         )}
-      </div>
+      </FullscreenGameShell>
     );
   }
 
@@ -640,7 +824,7 @@ export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({ profile, onBackToMai
           </div>
 
           {/* Quick Pilot Readiness Card */}
-          <div className="p-4 sm:p-5 rounded-2xl border border-purple-500/30 bg-[#07051a]/80 min-w-[240px] shadow-[0_0_20px_rgba(7,5,26,0.8)] flex flex-col gap-3">
+          <div className="p-4 sm:p-5 rounded-2xl border border-purple-500/30 bg-[#07051a]/80 w-full md:w-auto md:min-w-[240px] shadow-[0_0_20px_rgba(7,5,26,0.8)] flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-black uppercase tracking-wider text-purple-300">Active Pilot</span>
               <span className="text-[10px] font-mono text-cyan-300 bg-cyan-950/80 px-2 py-0.5 rounded-md border border-cyan-400/40">
@@ -648,15 +832,15 @@ export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({ profile, onBackToMai
               </span>
             </div>
             <div>
-              <p className="text-lg font-black text-white uppercase tracking-tight">{profile.name}</p>
+              <p className="text-lg font-black text-white uppercase tracking-tight truncate">{profile.name}</p>
               <div className="flex items-center gap-2 text-xs font-mono text-[#a5b4fc] mt-0.5">
-                <Coins size={14} className="text-cyan-300" />
+                <Coins size={14} className="text-cyan-300 shrink-0" />
                 <span className="font-bold text-white">{profile.balance.toFixed(2)} M3GA</span>
               </div>
             </div>
             <div className="pt-2 border-t border-purple-500/20 flex items-center justify-between text-[10px] text-purple-300/80">
               <span className="flex items-center gap-1">
-                <Wifi size={12} className="text-green-400" /> Ping: 18ms
+                <Wifi size={12} className="text-green-400 shrink-0" /> Ping: 18ms
               </span>
               <span className="text-cyan-300 font-bold uppercase">Ready to Play</span>
             </div>
@@ -667,7 +851,7 @@ export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({ profile, onBackToMai
       {/* Filter Tabs and Search Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
         {/* Category Filter Pills */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 custom-scrollbar">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 no-scrollbar -mx-2 px-2 sm:mx-0 sm:px-0 max-w-full">
           {[
             { id: 'all', label: 'All Titles' },
             { id: 'action', label: 'Action & Combat' },
@@ -678,7 +862,7 @@ export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({ profile, onBackToMai
             <button
               key={tab.id}
               onClick={() => setActiveCategory(tab.id as any)}
-              className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
+              className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer shrink-0 min-h-[40px] sm:min-h-[44px] ${
                 activeCategory === tab.id
                   ? 'bg-gradient-to-r from-purple-600 to-blue-600 text-white border border-purple-300 shadow-[0_0_18px_rgba(168,85,247,0.5)]'
                   : 'bg-[#0b0b2b]/70 text-[#a5b4fc] hover:text-white hover:bg-purple-950/50 border border-purple-500/20'
@@ -726,17 +910,17 @@ export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({ profile, onBackToMai
                 <GameCoverArtwork gameId={game.id} playable={game.playable} />
 
                 {/* Top Badges */}
-                <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none">
-                  <span className={`text-[9px] font-black uppercase px-2.5 py-1 rounded-full border shadow-md flex items-center gap-1 ${
+                <div className="absolute top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-1 pointer-events-none">
+                  <span className={`text-[8px] sm:text-[9px] font-black uppercase px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full border shadow-md flex items-center gap-1 shrink-0 ${
                     game.playable 
                       ? 'bg-[#07051a]/90 text-cyan-300 border-cyan-400/50 shadow-[0_0_10px_rgba(34,211,238,0.3)]'
                       : 'bg-zinc-950/90 text-purple-300 border-purple-500/40'
                   }`}>
-                    {!game.playable && <Lock size={10} className="text-purple-400" />}
-                    {game.badge}
+                    {!game.playable && <Lock size={10} className="text-purple-400 shrink-0" />}
+                    <span className="truncate max-w-[120px] sm:max-w-none">{game.badge}</span>
                   </span>
 
-                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/70 border border-purple-400/30 text-[10px] font-bold text-yellow-300">
+                  <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-black/70 border border-purple-400/30 text-[9px] sm:text-[10px] font-bold text-yellow-300 shrink-0">
                     <span className="text-yellow-400">★</span>
                     <span>{game.rating.toFixed(1)}</span>
                   </div>
@@ -815,14 +999,14 @@ export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({ profile, onBackToMai
             <div className="w-12 h-1.5 rounded-full bg-purple-400/40 mx-auto mt-3 mb-1 sm:hidden shrink-0" />
 
             {/* Modal Header */}
-            <div className="p-5 sm:p-6 pb-4 border-b border-purple-500/20 flex items-center justify-between shrink-0 bg-[#0b0b2b]/60">
+            <div className="p-4 sm:p-6 pb-3 sm:pb-4 border-b border-purple-500/20 flex items-center justify-between shrink-0 bg-[#0b0b2b]/60">
               <div className="flex items-center gap-3">
-                <div className="p-2.5 rounded-xl bg-purple-900/50 border border-purple-400/50 shadow-[0_0_15px_rgba(168,85,247,0.5)] text-cyan-300">
-                  <Gamepad2 size={24} />
+                <div className="p-2 sm:p-2.5 rounded-xl bg-purple-900/50 border border-purple-400/50 shadow-[0_0_15px_rgba(168,85,247,0.5)] text-cyan-300">
+                  <Gamepad2 size={22} className="sm:w-6 sm:h-6" />
                 </div>
                 <div>
                   <span className="text-[10px] font-black uppercase tracking-widest text-cyan-300 block">Match Setup Console</span>
-                  <h2 className="font-heading text-xl sm:text-2xl text-white uppercase tracking-tight">
+                  <h2 className="font-heading text-lg sm:text-2xl text-white uppercase tracking-tight">
                     {selectedGameForSetup.title}
                   </h2>
                 </div>
@@ -833,7 +1017,7 @@ export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({ profile, onBackToMai
                   if (countdownValue === null) setSelectedGameForSetup(null);
                   else handleAbortCountdown();
                 }}
-                className="p-2 rounded-full bg-[#0b0b2b] hover:bg-purple-900/60 text-[#a5b4fc] hover:text-white border border-purple-500/30 transition-colors cursor-pointer"
+                className="p-2 rounded-full bg-[#0b0b2b] hover:bg-purple-900/60 text-[#a5b4fc] hover:text-white border border-purple-500/30 transition-colors cursor-pointer min-h-[44px] min-w-[44px] flex items-center justify-center"
                 title="Close setup modal"
               >
                 <X size={18} />
@@ -841,7 +1025,7 @@ export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({ profile, onBackToMai
             </div>
 
             {/* Scrollable Modal Content */}
-            <div className="p-5 sm:p-6 overflow-y-auto custom-scrollbar flex-grow space-y-6">
+            <div className="p-4 sm:p-6 overflow-y-auto custom-scrollbar flex-grow space-y-5 sm:space-y-6">
               
               {/* TWO BIG TOGGLE TABS: "Bot Practice" and "Live PvP" with sliding gradient pill indicator */}
               <div>
@@ -1074,25 +1258,67 @@ export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({ profile, onBackToMai
                 </div>
               )}
 
-              {/* LIVE PVP CONTROLS */}
+              {/* LIVE PVP & SOCIAL 3-MODE CONTROLS */}
               {setupModeType === 'pvp' && (
-                <div className="space-y-5 animate-in fade-in duration-200">
-                  <div className="p-4 rounded-2xl bg-cyan-950/40 border border-cyan-400/30 flex items-start gap-3">
-                    <Radio size={20} className="text-cyan-300 mt-0.5 animate-pulse shrink-0" />
-                    <div>
-                      <h4 className="text-xs font-black uppercase text-cyan-200 tracking-wider">Live Online Matchmaking</h4>
-                      <p className="text-[11px] text-[#a5b4fc] mt-0.5">
-                        Queues with verified network sync and wager escrow. Winner claims match stake minus 2% host burn fee.
-                      </p>
+                <div className="space-y-4 animate-in fade-in duration-200">
+                  {/* 3 Gaming Options Selector */}
+                  <div>
+                    <label className="text-[11px] font-black uppercase tracking-wider text-cyan-300 mb-2 block">
+                      Select Matchmaking Mode (3 Options)
+                    </label>
+                    <div className="grid grid-cols-3 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setPvpOption('instant')}
+                        className={`min-h-[44px] p-2.5 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-1 ${
+                          pvpOption === 'instant'
+                            ? 'bg-purple-900/70 border-cyan-400 text-white shadow-[0_0_16px_rgba(34,211,238,0.4)]'
+                            : 'bg-[#0b0b2b]/80 border-purple-500/25 text-[#a5b4fc] hover:text-white'
+                        }`}
+                      >
+                        <Zap size={15} className="text-cyan-300" />
+                        <span className="text-[10px] font-black uppercase">1. Instant (10s)</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setPvpOption('friend')}
+                        className={`min-h-[44px] p-2.5 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-1 relative ${
+                          pvpOption === 'friend'
+                            ? 'bg-purple-900/70 border-cyan-400 text-white shadow-[0_0_16px_rgba(34,211,238,0.4)]'
+                            : 'bg-[#0b0b2b]/80 border-purple-500/25 text-[#a5b4fc] hover:text-white'
+                        }`}
+                      >
+                        <Users size={15} className="text-purple-300" />
+                        <span className="text-[10px] font-black uppercase">2. Friend</span>
+                        {friendsData.incomingRequests.length > 0 && (
+                          <span className="absolute top-1 right-1.5 px-1.5 rounded-full bg-rose-500 text-white text-[9px] font-black">
+                            {friendsData.incomingRequests.length}
+                          </span>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setPvpOption('challenger')}
+                        className={`min-h-[44px] p-2.5 rounded-xl border text-center transition-all cursor-pointer flex flex-col items-center justify-center gap-1 ${
+                          pvpOption === 'challenger'
+                            ? 'bg-purple-900/70 border-cyan-400 text-white shadow-[0_0_16px_rgba(34,211,238,0.4)]'
+                            : 'bg-[#0b0b2b]/80 border-purple-500/25 text-[#a5b4fc] hover:text-white'
+                        }`}
+                      >
+                        <CalendarClock size={15} className="text-amber-300" />
+                        <span className="text-[10px] font-black uppercase">3. Challenger</span>
+                      </button>
                     </div>
                   </div>
 
                   {/* Wager Stake Chips */}
                   <div>
-                    <label className="text-xs font-black uppercase tracking-wider text-purple-200 mb-2.5 block flex items-center gap-1.5">
+                    <label className="text-xs font-black uppercase tracking-wider text-purple-200 mb-2 block flex items-center gap-1.5">
                       <Coins size={14} className="text-cyan-300" /> Match Wager Stake
                     </label>
-                    <div className="grid grid-cols-3 gap-2.5">
+                    <div className="grid grid-cols-3 gap-2">
                       {[
                         { stake: 0, label: 'Casual Scrim', cost: '0 M3GA' },
                         { stake: 10, label: 'Ranked Duel', cost: '10 M3GA' },
@@ -1104,84 +1330,412 @@ export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({ profile, onBackToMai
                             key={w.stake}
                             type="button"
                             onClick={() => setPvpStake(w.stake)}
-                            className={`p-3 rounded-xl border text-center transition-all cursor-pointer ${
+                            className={`p-2.5 rounded-xl border text-center transition-all cursor-pointer ${
                               isSelected
-                                ? 'bg-purple-900/60 border-cyan-400 text-white shadow-[0_0_18px_rgba(34,211,238,0.45)]'
-                                : 'bg-[#0b0b2b]/70 border-purple-500/20 text-[#a5b4fc] hover:bg-purple-950/40 hover:text-white'
+                                ? 'bg-purple-900/60 border-cyan-400 text-white shadow-[0_0_14px_rgba(34,211,238,0.35)]'
+                                : 'bg-[#0b0b2b]/70 border-purple-500/20 text-[#a5b4fc] hover:text-white'
                             }`}
                           >
                             <p className="text-xs font-black uppercase">{w.label}</p>
-                            <p className="text-[10px] text-cyan-300 font-mono mt-0.5">{w.cost}</p>
+                            <p className="text-[10px] text-cyan-300 font-mono">{w.cost}</p>
                           </button>
                         );
                       })}
                     </div>
                   </div>
 
-                  {/* Server Region Chips */}
-                  <div>
-                    <label className="text-xs font-black uppercase tracking-wider text-purple-200 mb-2 block flex items-center gap-1.5">
-                      <Wifi size={14} className="text-green-400" /> Server Gateway
-                    </label>
-                    <div className="grid grid-cols-2 gap-2.5">
-                      {[
-                        { id: 'eu-central', label: 'Europe (Frankfurt)', ping: '18ms' },
-                        { id: 'us-east', label: 'North America (Virginia)', ping: '38ms' }
-                      ].map(s => {
-                        const isSelected = pvpServer === s.id;
-                        return (
-                          <button
-                            key={s.id}
-                            type="button"
-                            onClick={() => setPvpServer(s.id)}
-                            className={`p-3 rounded-xl border text-left transition-all cursor-pointer flex items-center justify-between ${
-                              isSelected
-                                ? 'bg-purple-900/60 border-purple-400 text-white shadow-[0_0_14px_rgba(168,85,247,0.4)]'
-                                : 'bg-[#0b0b2b]/70 border-purple-500/20 text-[#a5b4fc] hover:bg-purple-950/40 hover:text-white'
-                            }`}
-                          >
-                            <span className="text-xs font-black uppercase">{s.label}</span>
-                            <span className="text-[10px] font-mono text-green-400">{s.ping}</span>
-                          </button>
-                        );
-                      })}
+                  {/* COD / Blood Strike Fair-Play Standing Banner */}
+                  <div className="p-3 rounded-xl bg-emerald-950/30 border border-emerald-500/30 flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Shield size={15} className="text-emerald-400 shrink-0" />
+                      <span className="text-[11px] font-black uppercase text-emerald-300">
+                        Fair-Play Merit: {fairPlayProfile?.meritScore ?? 100}/100 ({fairPlayProfile?.tier || 'EXEMPLARY'})
+                      </span>
                     </div>
+                    <span className="text-[10px] font-mono text-emerald-200">
+                      {fairPlayProfile?.permissions?.xpMultiplier ?? 1.15}x XP Bonus
+                    </span>
                   </div>
+
+                  {/* OPTION 1: INSTANT MATCH (10s Human Request -> Auto Bot Fallback) */}
+                  {pvpOption === 'instant' && (
+                    <div className="space-y-3 p-4 rounded-2xl bg-[#0b0b2b]/90 border border-cyan-400/30">
+                      <div className="flex items-start gap-2.5">
+                        <Radio size={18} className="text-cyan-300 mt-0.5 animate-pulse shrink-0" />
+                        <div>
+                          <h4 className="text-xs font-black uppercase text-cyan-200">
+                            Option 1: Instant Match (10s Player Radar → Auto Bot)
+                          </h4>
+                          <p className="text-[11px] text-[#a5b4fc] mt-0.5">
+                            Broadcasts your request to random players on the platform. If no player accepts within <strong>10 seconds</strong>, it automatically falls back to an AI Bot!
+                          </p>
+                        </div>
+                      </div>
+
+                      {myInstantRequest && (
+                        <div className="p-4 rounded-xl bg-[#07051a] border border-cyan-400 text-center space-y-2">
+                          <div className="text-3xl font-heading text-cyan-300 font-black animate-pulse">
+                            {(instantRemainingMs / 1000).toFixed(1)}s
+                          </div>
+                          <p className="text-xs font-bold text-white uppercase">
+                            Waiting for random player to accept (auto-bot in {(instantRemainingMs / 1000).toFixed(1)}s)...
+                          </p>
+                        </div>
+                      )}
+
+                      {openInstantRequests.length > 0 && (
+                        <div className="space-y-2 pt-1">
+                          <p className="text-[10px] font-black uppercase text-purple-300">
+                            Or Accept an Open Request From Random Players Now:
+                          </p>
+                          {openInstantRequests.slice(0, 2).map((req) => (
+                            <div
+                              key={req.id}
+                              className="p-2.5 rounded-xl bg-[#07051a] border border-purple-500/30 flex items-center justify-between gap-2"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-xs font-black text-white uppercase truncate">
+                                  {req.creatorName || req.hostUsername} • {req.wager} M3GA
+                                </p>
+                                <p className="text-[10px] text-cyan-300 truncate">{req.gameType}</p>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={async () => {
+                                  const res = await api.acceptInstantRequest(req.id);
+                                  setActiveRunningGame({
+                                    card: selectedGameForSetup,
+                                    isPvP: true,
+                                    botMode: 'BOT_DUEL',
+                                    botDifficulty,
+                                    botCount: 1,
+                                    wager: req.wager,
+                                    opponentName: req.creatorName || req.hostUsername || 'Online Challenger',
+                                    matchId: res?.request?.matchId,
+                                    modeLabel: '1. Instant Match (Accepted)',
+                                    isBotOpponent: false,
+                                  });
+                                  setSelectedGameForSetup(null);
+                                }}
+                                className="min-h-[38px] px-3 py-1.5 rounded-lg bg-emerald-500 text-slate-950 text-[10px] font-black uppercase cursor-pointer shrink-0"
+                              >
+                                Accept
+                              </button>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* OPTION 2: FRIEND MATCH (Facebook-Style Friends & Requests) */}
+                  {pvpOption === 'friend' && (
+                    <div className="space-y-3 p-4 rounded-2xl bg-[#0b0b2b]/90 border border-purple-500/35">
+                      <h4 className="text-xs font-black uppercase text-cyan-300">
+                        Option 2: Play with Friend (Facebook-Style Friends Network)
+                      </h4>
+
+                      {/* Incoming Friend Requests */}
+                      {friendsData.incomingRequests.length > 0 && (
+                        <div className="space-y-2">
+                          <p className="text-[10px] font-black uppercase text-rose-300">
+                            Incoming Friend Requests ({friendsData.incomingRequests.length})
+                          </p>
+                          {friendsData.incomingRequests.map((req) => (
+                            <div
+                              key={req.id}
+                              className="p-2.5 rounded-xl bg-[#07051a] border border-purple-500/40 flex items-center justify-between gap-2"
+                            >
+                              <span className="text-xs font-black text-white uppercase">
+                                {req.fromName || req.fromUsername}
+                              </span>
+                              <div className="flex gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    await api.respondFriendRequest(req.id, 'ACCEPT');
+                                    await refreshHubSocial();
+                                    toast.win('Friend Confirmed!', `${req.fromName || req.fromUsername} added to your friends.`);
+                                  }}
+                                  className="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-[10px] font-black uppercase cursor-pointer"
+                                >
+                                  Confirm
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    await api.respondFriendRequest(req.id, 'DECLINE');
+                                    await refreshHubSocial();
+                                  }}
+                                  className="px-2.5 py-1.5 rounded-lg bg-white/10 text-slate-300 text-[10px] font-black uppercase cursor-pointer"
+                                >
+                                  Delete
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Friends List with Invite to Play */}
+                      <div className="space-y-2">
+                        <p className="text-[10px] font-black uppercase text-purple-200">
+                          Your Friends — Click Invite to Launch Together:
+                        </p>
+                        {friendsData.friends.map((friend) => (
+                          <div
+                            key={friend.id}
+                            className="p-2.5 rounded-xl bg-[#07051a] border border-cyan-400/30 flex items-center justify-between gap-2"
+                          >
+                            <div>
+                              <p className="text-xs font-black text-white uppercase">{friend.username}</p>
+                              <p className="text-[10px] text-emerald-300 font-mono">● Online • Rank {friend.rank}</p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={async () => {
+                                const res = await api.inviteFriendToGame(
+                                  friend.id,
+                                  selectedGameForSetup.gameType.toUpperCase(),
+                                  pvpStake
+                                );
+                                toast.win('Friend Invited!', `Launching ${selectedGameForSetup.title} with ${friend.username}!`);
+                                setActiveRunningGame({
+                                  card: selectedGameForSetup,
+                                  isPvP: true,
+                                  botMode: 'BOT_DUEL',
+                                  botDifficulty,
+                                  botCount: 1,
+                                  wager: pvpStake,
+                                  opponentName: friend.username,
+                                  matchId: res?.invite?.matchId,
+                                  modeLabel: `2. Friend Match vs ${friend.username}`,
+                                  isBotOpponent: false,
+                                });
+                                setSelectedGameForSetup(null);
+                              }}
+                              className="min-h-[38px] px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-500 text-white text-[10px] font-black uppercase cursor-pointer"
+                            >
+                              Invite & Play
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* People You May Know (Send Friend Request) */}
+                      <div className="space-y-2 pt-1">
+                        <p className="text-[10px] font-black uppercase text-purple-300">
+                          People You May Know (Add Friend):
+                        </p>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                          {friendsData.suggestions.slice(0, 4).map((person) => {
+                            const isSent = friendsData.outgoingRequests?.some((r: any) => r.toUserId === person.id);
+                            return (
+                              <div
+                                key={person.id}
+                                className="p-2.5 rounded-xl bg-[#07051a]/80 border border-purple-500/25 flex items-center justify-between gap-2"
+                              >
+                                <span className="text-xs font-bold text-white truncate">{person.username}</span>
+                                {isSent ? (
+                                  <span className="text-[10px] font-black text-purple-300 uppercase">Sent</span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      await api.sendFriendRequest(person.id);
+                                      await refreshHubSocial();
+                                      toast.win('Friend Request Sent', `Sent friend request to ${person.username}.`);
+                                    }}
+                                    className="px-2.5 py-1 rounded-lg bg-blue-600/30 border border-blue-400/50 text-white text-[10px] font-black uppercase cursor-pointer"
+                                  >
+                                    + Add Friend
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* OPTION 3: CHALLENGER BOARD (Post Challenge & Time -> Requests -> Agree) */}
+                  {pvpOption === 'challenger' && (
+                    <div className="space-y-3 p-4 rounded-2xl bg-[#0b0b2b]/90 border border-amber-400/35">
+                      <h4 className="text-xs font-black uppercase text-amber-300">
+                        Option 3: Challenger Board (Post Time, Receive Requests & Agree)
+                      </h4>
+
+                      {/* Post New Challenge Form */}
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input
+                          type="text"
+                          value={challengeTime}
+                          onChange={(e) => setChallengeTime(e.target.value)}
+                          placeholder="Challenge Time (e.g. Today 20:00)"
+                          className="sm:col-span-2 px-3 py-2.5 rounded-xl bg-[#07051a] border border-purple-500/40 text-xs text-white"
+                        />
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const res = await api.createChallenge({
+                              gameType: selectedGameForSetup.gameType.toUpperCase(),
+                              wager: pvpStake,
+                              scheduledTime: challengeTime,
+                              note: challengeNotes,
+                            });
+                            if (res?.challenge) {
+                              setChallenges((prev) => [res.challenge, ...prev]);
+                              toast.win('Challenge Posted!', `Posted for ${challengeTime}. Agree to an applicant below!`);
+                            } else if (res?.error) {
+                              toast.error('Fair-Play Enforcement', res.error);
+                            }
+                          }}
+                          className="min-h-[40px] px-3 py-2 rounded-xl bg-amber-500 text-slate-950 text-[10px] font-black uppercase cursor-pointer"
+                        >
+                          + Post Challenge
+                        </button>
+                      </div>
+
+                      {/* List of Open Challenges & Applicants */}
+                      <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+                        {challenges.slice(0, 4).map((chal) => {
+                          const posterName = chal.creatorName || chal.creatorUsername || 'Challenger';
+                          return (
+                            <div
+                              key={chal.id}
+                              className="p-3 rounded-xl bg-[#07051a] border border-purple-500/30 space-y-2"
+                            >
+                              <div className="flex items-center justify-between gap-2">
+                                <div>
+                                  <p className="text-xs font-black text-white uppercase">
+                                    {posterName} • {chal.gameType}
+                                  </p>
+                                  <p className="text-[10px] text-amber-300 font-mono">
+                                    ⏰ {chal.scheduledTime} • {chal.wager} M3GA
+                                  </p>
+                                </div>
+
+                                <button
+                                  type="button"
+                                  onClick={async () => {
+                                    await api.sendChallengeRequest(chal.id, `Ready for ${chal.scheduledTime}!`);
+                                    await refreshHubSocial();
+                                    toast.win('Challenge Request Sent!', `Request sent to ${posterName}.`);
+                                  }}
+                                  className="px-3 py-1.5 rounded-lg bg-purple-600 text-white text-[10px] font-black uppercase cursor-pointer shrink-0"
+                                >
+                                  Send Request
+                                </button>
+                              </div>
+
+                              {/* Applicants list: Poster can AGREE who to challenge */}
+                              {chal.applicants?.length > 0 && (
+                                <div className="pt-1 border-t border-white/10 space-y-1.5">
+                                  <span className="text-[9px] font-black uppercase text-cyan-300 block">
+                                    Challenger Requests ({chal.applicants.length}) — Agree to Launch:
+                                  </span>
+                                  {chal.applicants.map((app: any) => (
+                                    <div key={app.id} className="flex items-center justify-between gap-2">
+                                      <span className="text-[11px] text-white font-bold">
+                                        {app.username || app.applicantUsername} (Rank {app.rank || app.applicantRank})
+                                      </span>
+                                      <button
+                                        type="button"
+                                        onClick={async () => {
+                                          const res = await api.agreeToChallengeApplicant(chal.id, app.userId || app.id);
+                                          toast.win('Challenger Agreed!', `Launching match vs ${app.username || app.applicantUsername}!`);
+                                          setActiveRunningGame({
+                                            card: selectedGameForSetup,
+                                            isPvP: true,
+                                            botMode: 'BOT_DUEL',
+                                            botDifficulty,
+                                            botCount: 1,
+                                            wager: chal.wager,
+                                            opponentName: app.username || app.applicantUsername,
+                                            matchId: res?.challenge?.matchId,
+                                            modeLabel: `3. Challenger vs ${app.username || app.applicantUsername}`,
+                                            isBotOpponent: false,
+                                          });
+                                          setSelectedGameForSetup(null);
+                                        }}
+                                        className="px-3 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[10px] font-black uppercase cursor-pointer"
+                                      >
+                                        Agree & Battle
+                                      </button>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
 
+            {/* MOBILE FULLSCREEN & TILT ORIENTATION ALERT BANNER BEFORE LAUNCH */}
+            <div className="mx-4 sm:mx-5 mb-2 p-3 rounded-2xl bg-gradient-to-r from-cyan-950/60 via-purple-950/60 to-cyan-950/60 border border-cyan-400/40 flex items-center justify-between gap-3 shrink-0">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-[#07051a] border border-cyan-400/50 flex items-center justify-center shrink-0 relative">
+                  <div className="tilt-phone-anim text-cyan-300">
+                    <Smartphone size={20} />
+                  </div>
+                </div>
+                <div className="min-w-0">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-cyan-300 truncate">
+                    Fullscreen & Landscape Tilt Ready
+                  </p>
+                  <p className="text-[10px] text-[#a5b4fc] truncate">
+                    Game launches in full screen — tilt phone sideways for wide arena view
+                  </p>
+                </div>
+              </div>
+              <RotateCw size={16} className="text-cyan-400 shrink-0 animate-spin" style={{ animationDuration: '5s' }} />
+            </div>
+
             {/* STICKY BOTTOM "START MATCH" BUTTON WITH LOOPING SHIMMER */}
-            <div className="sticky bottom-0 z-20 bg-[#07051a]/95 backdrop-blur-md p-4 sm:p-5 border-t border-purple-500/30 flex items-center justify-between gap-3 shrink-0">
+            <div className="sticky bottom-0 z-20 bg-[#07051a]/95 backdrop-blur-md p-3.5 sm:p-5 border-t border-purple-500/30 flex items-center justify-between gap-3 shrink-0">
               <button
                 type="button"
                 onClick={() => {
-                  if (countdownValue === null) setSelectedGameForSetup(null);
+                  if (myInstantRequest) setMyInstantRequest(null);
+                  else if (countdownValue === null) setSelectedGameForSetup(null);
                   else handleAbortCountdown();
                 }}
-                className="px-5 py-3.5 rounded-xl bg-[#0b0b2b] hover:bg-purple-900/40 text-[#a5b4fc] text-xs font-bold uppercase transition-colors cursor-pointer border border-purple-500/20"
+                className="px-4 sm:px-5 py-3.5 rounded-xl bg-[#0b0b2b] hover:bg-purple-900/40 text-[#a5b4fc] text-xs font-bold uppercase transition-colors cursor-pointer border border-purple-500/20"
               >
-                {countdownValue !== null ? 'Abort' : 'Cancel'}
+                {myInstantRequest || countdownValue !== null ? 'Abort' : 'Cancel'}
               </button>
 
               <button
                 type="button"
                 onClick={handleStartCountdown}
-                disabled={countdownValue !== null}
-                className="relative overflow-hidden flex-1 py-4 px-6 rounded-xl cyber-btn text-white font-black uppercase tracking-widest text-sm shadow-[0_0_28px_rgba(168,85,247,0.65)] hover:shadow-[0_0_36px_rgba(34,211,238,0.8)] active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                disabled={countdownValue !== null || Boolean(myInstantRequest)}
+                className="relative overflow-hidden flex-1 py-3.5 sm:py-4 px-4 sm:px-6 rounded-xl cyber-btn text-white font-black uppercase tracking-widest text-xs sm:text-sm shadow-[0_0_28px_rgba(168,85,247,0.65)] hover:shadow-[0_0_36px_rgba(34,211,238,0.8)] active:scale-[0.98] transition-all flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {/* Looping shimmer on button */}
                 <div className="shimmer-loop-btn" />
 
-                <Play size={18} className="fill-white" />
-                <span>START MATCH</span>
+                <Play size={16} className="fill-white shrink-0" />
+                <span className="truncate">
+                  {myInstantRequest
+                    ? `SEARCHING (${(instantRemainingMs / 1000).toFixed(1)}s)...`
+                    : setupModeType === 'pvp' && pvpOption === 'instant'
+                      ? 'START INSTANT (10S → BOT)'
+                      : 'START FULLSCREEN MATCH'}
+                </span>
               </button>
             </div>
 
-            {/* 3-2-1 COUNTDOWN OVERLAY ON CLICK */}
+
+            {/* 3-2-1 COUNTDOWN OVERLAY ON CLICK WITH TILT ANIMATION */}
             {countdownValue !== null && (
               <div className="absolute inset-0 z-50 bg-[#07051a]/95 backdrop-blur-md flex flex-col items-center justify-center p-6 animate-in fade-in duration-200">
-                <div className="relative flex flex-col items-center">
+                <div className="relative flex flex-col items-center text-center">
                   {/* Glowing Radar Pulse Rings */}
                   <div className="absolute w-44 h-44 rounded-full border border-purple-500/40 animate-ping pointer-events-none" />
                   <div className="absolute w-32 h-32 rounded-full border-2 border-cyan-400/50 animate-pulse pointer-events-none" />
@@ -1201,17 +1755,24 @@ export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({ profile, onBackToMai
 
                   <p className="mt-6 text-xs font-black uppercase tracking-widest text-cyan-300 flex items-center gap-2">
                     <Rocket size={14} className="text-cyan-300 animate-bounce" />
-                    <span>Synchronizing Combat Arena...</span>
+                    <span>Entering Fullscreen Combat Arena...</span>
                   </p>
 
-                  <p className="text-[11px] text-[#a5b4fc] mt-1 font-mono">
-                    Mode: {setupModeType === 'pvp' ? 'Online PvP Duel' : `${botDifficulty} AI (${botCount} Bot)`}
-                  </p>
+                  {/* Animated Tilt Device Prompt inside Countdown */}
+                  <div className="mt-4 px-4 py-2.5 rounded-2xl bg-[#0b0b2b]/90 border border-cyan-400/40 flex items-center gap-3">
+                    <div className="tilt-phone-anim text-cyan-300">
+                      <Smartphone size={22} />
+                    </div>
+                    <div className="text-left">
+                      <p className="text-[10px] font-black uppercase text-cyan-300">Tilt Device to Landscape</p>
+                      <p className="text-[9px] text-[#a5b4fc]">Rotate sideways for full mobile controls</p>
+                    </div>
+                  </div>
 
                   <button
                     type="button"
                     onClick={handleAbortCountdown}
-                    className="mt-8 px-6 py-2.5 rounded-xl bg-purple-950/80 hover:bg-red-950/80 text-purple-300 hover:text-red-300 border border-purple-500/40 hover:border-red-400 text-xs font-black uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5"
+                    className="mt-6 px-6 py-2.5 rounded-xl bg-purple-950/80 hover:bg-red-950/80 text-purple-300 hover:text-red-300 border border-purple-500/40 hover:border-red-400 text-xs font-black uppercase tracking-wider transition-colors cursor-pointer flex items-center gap-1.5"
                   >
                     <X size={14} />
                     <span>Abort Launch</span>

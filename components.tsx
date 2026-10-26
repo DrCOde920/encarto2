@@ -83,7 +83,7 @@ export const DropdownItem = ({ icon, label, onClick, color = "text-purple-200" }
 );
 
 export interface MoreMenuItemProps {
-  icon: React.ReactElement;
+  icon: React.ReactElement<{ size?: number; className?: string }>;
   label: string;
   subtitle?: string;
   badge?: string;

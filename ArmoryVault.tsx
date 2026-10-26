@@ -299,7 +299,7 @@ export const ArmoryVault: React.FC<ArmoryVaultProps> = ({ profile, onPurchase, o
       {/* Filterable Item Grid Controls (Chips for Halos, Titles, Badges, Sound Packs) */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         {/* Category Chips */}
-        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar -mx-2 px-2 sm:mx-0 sm:px-0 max-w-full">
           {[
             { id: 'all', label: 'All Items' },
             { id: 'halos', label: 'Halos' },
@@ -310,7 +310,7 @@ export const ArmoryVault: React.FC<ArmoryVaultProps> = ({ profile, onPurchase, o
             <button
               key={tab.id}
               onClick={() => setFilter(tab.id as ArmoryFilterCategory)}
-              className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer min-h-[44px] ${
+              className={`px-3.5 sm:px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer min-h-[40px] sm:min-h-[44px] shrink-0 ${
                 filter === tab.id
                   ? 'bg-gradient-to-r from-purple-600 to-blue-600 text-white shadow-[0_0_15px_rgba(168,85,247,0.4)] border border-cyan-400/40'
                   : 'bg-white/[0.03] hover:bg-white/[0.08] text-slate-400 hover:text-white border border-white/5'

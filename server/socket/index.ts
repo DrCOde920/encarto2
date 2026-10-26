@@ -229,7 +229,24 @@ export function setupSocketIO(httpServer: HttpServer): SocketIOServer {
       }
     });
 
-    // J. Disconnect Handling
+    // J. Multi-game Room Sync (Chess, Checkers, Car Racing, Stunt Bike)
+    socket.on('social:room:join', (payload: { matchId: string }) => {
+      if (payload?.matchId) {
+        socket.join(`social:room:${payload.matchId}`);
+      }
+    });
+
+    socket.on('social:room:sync', (payload: { matchId: string; state: any }) => {
+      if (payload?.matchId) {
+        socket.to(`social:room:${payload.matchId}`).emit('social:room:updated', {
+          matchId: payload.matchId,
+          state: payload.state,
+          fromUser: user.username,
+        });
+      }
+    });
+
+    // K. Disconnect Handling
     socket.on('disconnect', () => {
       const { queuedUserId, activeMatchId } = matchmakingService.handleSocketDisconnect(socket.id);
 

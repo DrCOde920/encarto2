@@ -72,9 +72,13 @@ app.use(express.json({ limit: '5mb' }));
 app.use(express.urlencoded({ extended: true, limit: '5mb' }));
 app.use(cookieParser());
 
-// Request logging in development/production
+// Request logging in development/production for API endpoints only
 if (env.NODE_ENV !== 'test') {
-  app.use(morgan('short'));
+  app.use(
+    morgan('short', {
+      skip: (req) => !req.url.startsWith('/api'),
+    })
+  );
 }
 
 // Health checks
@@ -122,5 +126,10 @@ app.use('/api/progression', progressionRouter);
 import { adminRouter } from './routes/adminRoutes.js';
 app.use('/api/admin', adminRouter);
 
+// Social Matchmaking (Instant 10s, Facebook Friends, Challenger Board & Fair-Play Merit System)
+import socialRouter from './routes/socialRoutes.ts';
+app.use('/api/social', socialRouter);
+
 // Centralized error handler
 app.use(errorHandler);
+

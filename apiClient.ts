@@ -192,10 +192,17 @@ export const api = {
   },
 
   async getMe(): Promise<{ user?: any; error?: string }> {
-    const res = await fetch(`${API_BASE_URL}/auth/me`, {
-      credentials: 'include',
-    });
-    return parseApiResponse(res);
+    try {
+      const res = await fetch(`${API_BASE_URL}/auth/me`, {
+        credentials: 'include',
+      });
+      if (res.status === 401 || !res.ok) {
+        return { user: null };
+      }
+      return await res.json();
+    } catch {
+      return { user: null };
+    }
   },
 
   async updateProfile(userId: string, data: any): Promise<AuthResponse> {
@@ -329,4 +336,189 @@ export const api = {
     });
     return parseApiResponse(res);
   },
+
+  // --- Social Friends (Facebook-style), Instant Matchmaking, Challenger Board & Fair-Play ---
+  async getFriendsOverview(): Promise<any> {
+    const res = await fetch(`${API_BASE_URL}/social/friends`, { credentials: 'include' });
+    return parseApiResponse(res);
+  },
+
+  async sendFriendRequest(toUserId: string): Promise<any> {
+    const res = await fetch(`${API_BASE_URL}/social/friends/request`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ toUserId }),
+    });
+    return parseApiResponse(res);
+  },
+
+  async respondFriendRequest(requestId: string, action: 'ACCEPT' | 'DECLINE'): Promise<any> {
+    const res = await fetch(`${API_BASE_URL}/social/friends/respond`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ requestId, action }),
+    });
+    return parseApiResponse(res);
+  },
+
+  async inviteFriendToGame(toUserId: string, gameType: string, wager: number): Promise<any> {
+    const res = await fetch(`${API_BASE_URL}/social/friends/invite`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ toUserId, gameType, wager }),
+    });
+    return parseApiResponse(res);
+  },
+
+  async getOpenInstantRequests(gameType?: string): Promise<any> {
+    const q = gameType ? `?gameType=${encodeURIComponent(gameType)}` : '';
+    const res = await fetch(`${API_BASE_URL}/social/instant/open${q}`, { credentials: 'include' });
+    return parseApiResponse(res);
+  },
+
+  async createInstantMatchRequest(gameType: string, wager: number): Promise<any> {
+    const res = await fetch(`${API_BASE_URL}/social/instant/request`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ gameType, wager }),
+    });
+    return parseApiResponse(res);
+  },
+
+  async getInstantRequestStatus(requestId: string): Promise<any> {
+    const res = await fetch(`${API_BASE_URL}/social/instant/${encodeURIComponent(requestId)}/status`, {
+      credentials: 'include',
+    });
+    return parseApiResponse(res);
+  },
+
+  async acceptInstantRequest(requestId: string): Promise<any> {
+    const res = await fetch(`${API_BASE_URL}/social/instant/${encodeURIComponent(requestId)}/accept`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+    });
+    return parseApiResponse(res);
+  },
+
+  async triggerInstantBotFallback(requestId: string): Promise<any> {
+    const res = await fetch(`${API_BASE_URL}/social/instant/${encodeURIComponent(requestId)}/fallback-bot`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+    });
+    return parseApiResponse(res);
+  },
+
+  async getChallenges(gameType?: string): Promise<any> {
+    const q = gameType ? `?gameType=${encodeURIComponent(gameType)}` : '';
+    const res = await fetch(`${API_BASE_URL}/social/challenges${q}`, { credentials: 'include' });
+    return parseApiResponse(res);
+  },
+
+  async createChallenge(data: {
+    gameType: string;
+    wager: number;
+    scheduledTime: string;
+    note?: string;
+  }): Promise<any> {
+    const res = await fetch(`${API_BASE_URL}/social/challenges`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify(data),
+    });
+    return parseApiResponse(res);
+  },
+
+  async sendChallengeRequest(challengeId: string, message?: string): Promise<any> {
+    const res = await fetch(`${API_BASE_URL}/social/challenges/${encodeURIComponent(challengeId)}/request`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ message }),
+    });
+    return parseApiResponse(res);
+  },
+
+  async agreeToChallengeApplicant(challengeId: string, applicantId: string): Promise<any> {
+    const res = await fetch(`${API_BASE_URL}/social/challenges/${encodeURIComponent(challengeId)}/agree`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ applicantId, applicantUserId: applicantId }),
+    });
+    return parseApiResponse(res);
+  },
+
+  async syncGameRoom(matchId: string, state: any, turnUserId?: string, winnerUserId?: string): Promise<any> {
+    const res = await fetch(`${API_BASE_URL}/social/rooms/${encodeURIComponent(matchId)}/sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ boardState: state, turn: turnUserId, winner: winnerUserId }),
+    });
+    return parseApiResponse(res);
+  },
+
+  // --- COD & Blood Strike Style Fair-Play & Merit System ---
+  async getFairPlayStatus(): Promise<any> {
+    const res = await fetch(`${API_BASE_URL}/social/fairplay/status`, { credentials: 'include' });
+    return parseApiResponse(res);
+  },
+
+  async signFairPlayPledge(): Promise<any> {
+    const res = await fetch(`${API_BASE_URL}/social/fairplay/pledge`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+    });
+    return parseApiResponse(res);
+  },
+
+  async commendOpponent(targetUsername: string, gameTitle?: string): Promise<any> {
+    const res = await fetch(`${API_BASE_URL}/social/fairplay/commend`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ targetUsername, gameTitle }),
+    });
+    return parseApiResponse(res);
+  },
+
+  async reportFairPlayViolation(data: {
+    targetUserId: string;
+    violationType: string;
+    details?: string;
+    applyToSelfDemo?: boolean;
+  }): Promise<any> {
+    const res = await fetch(`${API_BASE_URL}/social/fairplay/report`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({
+        targetUsername: data.targetUserId,
+        reason: data.violationType,
+        details: data.details,
+        simulateOnSelf: Boolean(data.applyToSelfDemo),
+      }),
+    });
+    return parseApiResponse(res);
+  },
+
+  async recordFairPlayEvent(eventType: string, customNote?: string): Promise<any> {
+    const res = await fetch(`${API_BASE_URL}/social/fairplay/event`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
+      body: JSON.stringify({ eventType, notes: customNote }),
+    });
+    return parseApiResponse(res);
+  },
 };
+
+

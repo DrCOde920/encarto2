@@ -16,6 +16,7 @@ import { ArenaMap } from '../map/arenaMap.ts';
 import { InputController } from '../systems/inputController.ts';
 import { AudioManager } from '../audio/audioManager.ts';
 import { IncomingProjectile } from '../ai/botBrain.ts';
+import { juice, updateCameraLookAhead, CameraState } from '../../juice.ts';
 
 export class ArenaCombatScene extends Phaser.Scene {
   private config: ArenaConfig;
@@ -24,8 +25,18 @@ export class ArenaCombatScene extends Phaser.Scene {
   private bots: BotPlayer[] = [];
   private projectileGroup!: Phaser.Physics.Arcade.Group;
   private arenaMap!: ArenaMap;
-  private inputController!: InputController;
+  public inputController!: InputController;
   public audioManager!: AudioManager;
+
+  // Camera look-ahead state
+  private camState: CameraState = { x: 0, y: 0, lookAheadX: 0, lookAheadY: 0 };
+
+  // Contextual tutorial action tracking
+  private actionsPerformed = {
+    moved: false,
+    attacked: false,
+    dashed: false,
+  };
 
   // Mode & Difficulty Configuration
   public mode: GameMode = 'BOT_DUEL';
@@ -77,6 +88,7 @@ export class ArenaCombatScene extends Phaser.Scene {
     this.isGameOver = false;
     this.matchOutcome = 'PLAYING';
     this.matchTimeRemaining = this.config.matchDurationSeconds;
+    this.actionsPerformed = { moved: false, attacked: false, dashed: false };
   }
 
   public preload() {
@@ -209,7 +221,7 @@ export class ArenaCombatScene extends Phaser.Scene {
     // Projectile vs Walls
     this.physics.add.collider(this.projectileGroup, this.arenaMap.wallGroup, (projObj) => {
       const proj = projObj as Projectile;
-      this.createSparks(proj.x, proj.y, proj.fromPlayer ? 0x38bdf8 : 0xf97316);
+      juice.burst(proj.x, proj.y, { type: 'hit', color: proj.fromPlayer ? '#38bdf8' : '#f97316', count: 8 });
       proj.deactivate();
     });
 
@@ -220,9 +232,9 @@ export class ArenaCombatScene extends Phaser.Scene {
         if (!proj.active || !proj.fromPlayer) return;
 
         const result = this.dummy!.takeDamage(proj.damage);
-        this.createSparks(proj.x, proj.y, proj.isSpecial ? 0xd946ef : 0xfacc15, proj.isSpecial ? 16 : 8);
+        const hitPower = result.dead ? 0.9 : (proj.isSpecial ? 0.82 : 0.45);
+        juice.hit(this.dummy as any, hitPower, { x: proj.x, y: proj.y });
         this.createFloatingDamageNumber(this.dummy!.x, this.dummy!.y - 30, proj.damage, proj.isSpecial);
-        this.audioManager.playHit();
 
         this.hitsLanded++;
         this.damageDealt += result.damageDealt;
@@ -231,7 +243,7 @@ export class ArenaCombatScene extends Phaser.Scene {
 
         if (result.dead) {
           this.score += 500;
-          this.audioManager.playVictory();
+          juice.victory();
           this.createFloatingDamageNumber(this.dummy!.x, this.dummy!.y - 50, 'TARGET DESTROYED!', true);
         }
 
@@ -247,9 +259,9 @@ export class ArenaCombatScene extends Phaser.Scene {
         if (!proj.active || !proj.fromPlayer || !targetBot.isAlive) return;
 
         const result = targetBot.takeDamage(proj.damage);
-        this.createSparks(proj.x, proj.y, proj.isSpecial ? 0xd946ef : 0xfacc15, proj.isSpecial ? 18 : 10);
+        const hitPower = result.dead ? 0.95 : (proj.isSpecial ? 0.85 : 0.48);
+        juice.hit(targetBot as any, hitPower, { x: proj.x, y: proj.y });
         this.createFloatingDamageNumber(targetBot.x, targetBot.y - 32, proj.damage, proj.isSpecial);
-        this.audioManager.playHit();
 
         this.hitsLanded++;
         this.damageDealt += result.damageDealt;
@@ -281,10 +293,8 @@ export class ArenaCombatScene extends Phaser.Scene {
       const tookDamage = this.player.takeDamage(proj.damage);
       if (tookDamage) {
         this.damageTaken += proj.damage;
-        this.cameras.main.shake(140, 0.006);
-        this.createSparks(this.player.x, this.player.y, 0xef4444, 12);
+        juice.hit(this.player as any, 0.75, { x: this.player.x, y: this.player.y });
         this.createFloatingDamageNumber(this.player.x, this.player.y - 32, proj.damage, true);
-        this.audioManager.playPlayerHurt();
 
         // Reset player combo on taking damage
         this.currentCombo = 0;
@@ -311,15 +321,41 @@ export class ArenaCombatScene extends Phaser.Scene {
     }
   }
 
-  public update(time: number) {
+  public update(time: number, delta: number = 16.6) {
     if (this.isGameOver) return;
+
+    // Hit-stop: freeze gameplay for 40-80ms on heavy hits!
+    if (juice.isHitStopped()) {
+      return;
+    }
 
     // Reset combo if decay time passed
     if (this.currentCombo > 0 && time - this.lastHitTime > 2500) {
       this.currentCombo = 0;
     }
 
-    const input = this.inputController.getInputVector(this.player.x, this.player.y);
+    // Find nearest living opponent for mobile touch auto-aim assist
+    let nearestTarget: { x: number; y: number } | null = null;
+    if (this.mode === 'PRACTICE_DUMMY' && this.dummy) {
+      nearestTarget = { x: this.dummy.x, y: this.dummy.y };
+    } else {
+      let bestDist = Infinity;
+      for (const b of this.bots) {
+        if (b.isAlive) {
+          const d = Math.hypot(b.x - this.player.x, b.y - this.player.y);
+          if (d < bestDist) {
+            bestDist = d;
+            nearestTarget = { x: b.x, y: b.y };
+          }
+        }
+      }
+    }
+
+    const input = this.inputController.getInputVector(this.player.x, this.player.y, nearestTarget);
+
+    if (Math.abs(input.x) > 0.05 || Math.abs(input.y) > 0.05) {
+      this.actionsPerformed.moved = true;
+    }
 
     // Player Movement & Aiming
     this.player.move(input.x, input.y, this.config.playerSpeed);
@@ -328,13 +364,24 @@ export class ArenaCombatScene extends Phaser.Scene {
     // Player Attacks & Dashes
     if (input.isDashing) {
       const dashed = this.player.executeDash(time, input.x, input.y);
-      if (dashed) this.audioManager.playDash();
+      if (dashed) {
+        this.actionsPerformed.dashed = true;
+        juice.dash(null, { x: this.player.x, y: this.player.y });
+        this.audioManager.playDash();
+      }
     } else if (input.isSpecialAttacking) {
       const attacked = this.player.executeSpecialAttack(time, input.aimAngle);
-      if (attacked) this.audioManager.playSpecialAttack();
+      if (attacked) {
+        this.actionsPerformed.attacked = true;
+        juice.shake(0.12);
+        this.audioManager.playSpecialAttack();
+      }
     } else if (input.isAttacking) {
       const attacked = this.player.executeAttack(time, input.aimAngle);
-      if (attacked) this.audioManager.playAttack();
+      if (attacked) {
+        this.actionsPerformed.attacked = true;
+        this.audioManager.playAttack();
+      }
     }
 
     // Collect active player projectiles to feed into Bot AI perception
@@ -410,6 +457,7 @@ export class ArenaCombatScene extends Phaser.Scene {
         currentCombo: this.currentCombo,
         botsDefeated: this.botsDefeated,
       },
+      actionsPerformed: { ...this.actionsPerformed },
     };
 
     this.onHUDUpdate(hudState);

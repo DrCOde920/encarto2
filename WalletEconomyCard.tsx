@@ -198,7 +198,8 @@ export const WalletEconomyCard: React.FC<WalletEconomyCardProps> = ({
   const handleConfirmWithdraw = () => {
     if (withdrawAmount <= 0) return;
     if (withdrawAmount > profile.balance) {
-      alert('Insufficient M3GA balance for withdrawal.');
+      setModalSuccessMsg('Insufficient M3GA balance for withdrawal.');
+      setTimeout(() => setModalSuccessMsg(null), 2500);
       return;
     }
     setIsProcessing(true);
@@ -248,11 +249,11 @@ export const WalletEconomyCard: React.FC<WalletEconomyCardProps> = ({
 
             <div>
               <p className="text-[11px] font-bold uppercase tracking-widest text-slate-400 mb-1">Total M3GA Balance</p>
-              <div className="flex items-baseline gap-3 flex-wrap">
-                <span className="text-5xl sm:text-6xl font-black font-mono tracking-tight text-white tabular-nums drop-shadow-[0_0_25px_rgba(168,85,247,0.45)]">
+              <div className="flex items-baseline gap-2.5 sm:gap-3 flex-wrap">
+                <span className="text-4xl sm:text-6xl font-black font-mono tracking-tight text-white tabular-nums drop-shadow-[0_0_25px_rgba(168,85,247,0.45)]">
                   {displayBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 </span>
-                <span className="text-xl font-black bg-gradient-to-r from-purple-400 to-cyan-300 bg-clip-text text-transparent tracking-wider">
+                <span className="text-lg sm:text-xl font-black bg-gradient-to-r from-purple-400 to-cyan-300 bg-clip-text text-transparent tracking-wider">
                   M3GA
                 </span>
                 <span className="text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/25 px-2.5 py-0.5 rounded-full inline-flex items-center gap-1">
@@ -262,13 +263,13 @@ export const WalletEconomyCard: React.FC<WalletEconomyCardProps> = ({
             </div>
 
             {/* Quick Action Buttons (Deposit, Withdraw, History) */}
-            <div className="flex flex-wrap gap-3 pt-2">
+            <div className="flex flex-wrap gap-2.5 sm:gap-3 pt-2">
               <button
                 onClick={() => {
                   if (onDeposit) onDeposit();
                   setActiveModal('deposit');
                 }}
-                className="group relative inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl text-xs font-black uppercase tracking-wider text-white overflow-hidden bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 shadow-[0_0_20px_rgba(168,85,247,0.4)] hover:shadow-[0_0_30px_rgba(34,211,238,0.5)] active:scale-95 transition-all cursor-pointer min-h-[44px]"
+                className="group relative flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 px-5 sm:px-6 py-3.5 rounded-2xl text-xs font-black uppercase tracking-wider text-white overflow-hidden bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 shadow-[0_0_20px_rgba(168,85,247,0.4)] hover:shadow-[0_0_30px_rgba(34,211,238,0.5)] active:scale-95 transition-all cursor-pointer min-h-[44px]"
               >
                 <Plus size={16} className="text-cyan-200 group-hover:rotate-90 transition-transform duration-300" />
                 <span>Deposit</span>
@@ -279,7 +280,7 @@ export const WalletEconomyCard: React.FC<WalletEconomyCardProps> = ({
                   if (onWithdraw) onWithdraw();
                   setActiveModal('withdraw');
                 }}
-                className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-2xl text-xs font-black uppercase tracking-wider text-purple-200 bg-white/[0.04] hover:bg-purple-900/30 border border-purple-400/30 hover:border-purple-400/60 active:scale-95 transition-all cursor-pointer min-h-[44px]"
+                className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 px-5 sm:px-6 py-3.5 rounded-2xl text-xs font-black uppercase tracking-wider text-purple-200 bg-white/[0.04] hover:bg-purple-900/30 border border-purple-400/30 hover:border-purple-400/60 active:scale-95 transition-all cursor-pointer min-h-[44px]"
               >
                 <CircleMinus size={16} className="text-purple-300" />
                 <span>Withdraw</span>
@@ -287,7 +288,7 @@ export const WalletEconomyCard: React.FC<WalletEconomyCardProps> = ({
 
               <button
                 onClick={() => setActiveModal('history')}
-                className="inline-flex items-center gap-2.5 px-5 py-3.5 rounded-2xl text-xs font-black uppercase tracking-wider text-slate-300 bg-white/[0.03] hover:bg-white/[0.08] border border-white/10 hover:border-cyan-400/40 active:scale-95 transition-all cursor-pointer min-h-[44px]"
+                className="inline-flex flex-1 sm:flex-initial items-center justify-center gap-2 px-4 sm:px-5 py-3.5 rounded-2xl text-xs font-black uppercase tracking-wider text-slate-300 bg-white/[0.03] hover:bg-white/[0.08] border border-white/10 hover:border-cyan-400/40 active:scale-95 transition-all cursor-pointer min-h-[44px]"
               >
                 <History size={16} className="text-cyan-300" />
                 <span>History</span>
@@ -428,8 +429,8 @@ export const WalletEconomyCard: React.FC<WalletEconomyCardProps> = ({
 
       {/* Deposit / Withdraw / History Modals */}
       {activeModal && (
-        <div className="fixed inset-0 z-[150] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
-          <div className="relative w-full max-w-md rounded-3xl bg-[#0e0e29] border border-purple-500/40 p-6 sm:p-8 shadow-[0_0_50px_rgba(168,85,247,0.3)] space-y-6">
+        <div className="fixed inset-0 z-[150] flex items-center justify-center p-3 sm:p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200">
+          <div className="relative w-full max-w-md rounded-3xl bg-[#0e0e29] border border-purple-500/40 p-4 sm:p-7 shadow-[0_0_50px_rgba(168,85,247,0.3)] space-y-5 sm:space-y-6">
             <div className="flex items-center justify-between pb-4 border-b border-white/10">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-purple-500/20 text-purple-300 flex items-center justify-center">

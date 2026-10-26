@@ -25,6 +25,8 @@ import { api } from './apiClient.ts';
 interface AuthPanelProps {
   onAuthSuccess: (userData: any) => void;
   onCancel?: () => void;
+  initialMode?: 'login' | 'register';
+  initialUsername?: string;
 }
 
 export const DEMO_CREDENTIALS = {
@@ -54,8 +56,13 @@ export const DEMO_CREDENTIALS = {
   },
 };
 
-const AuthPanel: React.FC<AuthPanelProps> = ({ onAuthSuccess, onCancel }) => {
-  const [isLogin, setIsLogin] = useState(true);
+const AuthPanel: React.FC<AuthPanelProps> = ({ 
+  onAuthSuccess, 
+  onCancel, 
+  initialMode = 'login',
+  initialUsername = '',
+}) => {
+  const [isLogin, setIsLogin] = useState(initialMode !== 'register');
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [demoLoading, setDemoLoading] = useState<'pilot' | 'admin' | null>(null);
@@ -65,7 +72,7 @@ const AuthPanel: React.FC<AuthPanelProps> = ({ onAuthSuccess, onCancel }) => {
   const [validationErrors, setValidationErrors] = useState<Record<string, string>>({});
 
   const [formData, setFormData] = useState({
-    username: '',
+    username: initialUsername || '',
     email: '',
     birthday: '',
     profilePic: '',

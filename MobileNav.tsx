@@ -23,7 +23,7 @@ import { PanelType, PlayerProfile } from './types.ts';
 interface MobileNavProps {
   activePanel: PanelType;
   profileTab?: string;
-  onSelectTab: (tab: 'arena' | 'tournaments' | 'squad' | 'wallet' | 'more') => void;
+  onSelectTab: (tab: 'lobby' | 'arena' | 'tournaments' | 'wallet' | 'more') => void;
   onSelectPanel: (panel: PanelType, tab?: any) => void;
   showMoreSheet: boolean;
   setShowMoreSheet: (show: boolean) => void;
@@ -41,20 +41,20 @@ export const MobileNav: React.FC<MobileNavProps> = ({
   profile,
   hasOrganizerRole = false,
 }) => {
-  // Determine active mobile tab index (0: Arena, 1: Tournaments, 2: Squad, 3: Wallet, 4: More)
+  // Determine active mobile tab index (0: Lobby, 1: Arena, 2: Tournaments, 3: Wallet, 4: More)
   let activeIndex = -1;
   if (showMoreSheet) {
     activeIndex = 4;
-  } else if (activePanel === PanelType.ARENA) {
+  } else if (activePanel === PanelType.MAIN) {
     activeIndex = 0;
-  } else if (activePanel === PanelType.TOURNAMENTS) {
+  } else if (activePanel === PanelType.ARENA) {
     activeIndex = 1;
-  } else if (activePanel === PanelType.TEAMS) {
+  } else if (activePanel === PanelType.TOURNAMENTS) {
     activeIndex = 2;
   } else if (activePanel === PanelType.ADMIN && profileTab === 'wallet') {
     activeIndex = 3;
   } else {
-    // If user is on a panel that lives inside "More", show More as active
+    // If user is on a panel that lives inside "More" (such as Squads/Teams), show More as active
     activeIndex = 4;
   }
 
@@ -69,8 +69,24 @@ export const MobileNav: React.FC<MobileNavProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [setShowMoreSheet]);
 
-  // List of items for More bottom sheet grid (Chat, Stream, News, Hall of Fame, Armory, Passes, Host Console, Admin)
+  // List of items for More bottom sheet grid (Squads moved here, plus Chat, Stream, News, Hall of Fame, Armory, Passes, Fixtures, Host Console, Admin)
   const moreCards = [
+    {
+      id: 'squads',
+      panel: PanelType.TEAMS,
+      label: 'Squads',
+      subtitle: 'Clans & Team Roster',
+      icon: <Users className="w-5 h-5 text-purple-300" />,
+      badge: 'CLANS',
+    },
+    {
+      id: 'fixtures',
+      panel: PanelType.FIXTURES,
+      label: 'Fixtures',
+      subtitle: 'Match Schedules',
+      icon: <CalendarDays className="w-5 h-5 text-cyan-200" />,
+      badge: 'SLATE',
+    },
     {
       id: 'chat',
       panel: PanelType.CHAT,
@@ -136,20 +152,6 @@ export const MobileNav: React.FC<MobileNavProps> = ({
       icon: <Settings className="w-5 h-5 text-purple-400" />,
       badge: profile.isSystemAdmin ? 'ROOT' : 'CONFIG',
     },
-    {
-      id: 'lobby',
-      panel: PanelType.MAIN,
-      label: 'Lobby',
-      subtitle: 'Mission Control',
-      icon: <Gamepad2 className="w-5 h-5 text-cyan-200" />,
-    },
-    {
-      id: 'fixtures',
-      panel: PanelType.FIXTURES,
-      label: 'Fixtures',
-      subtitle: 'Match Schedules',
-      icon: <CalendarDays className="w-5 h-5 text-purple-200" />,
-    },
   ].filter(card => !card.hidden);
 
   return (
@@ -173,51 +175,51 @@ export const MobileNav: React.FC<MobileNavProps> = ({
             }}
           />
 
-          {/* 1. Arena */}
+          {/* 1. Lobby */}
           <button
-            onClick={() => onSelectTab('arena')}
+            onClick={() => onSelectTab('lobby')}
             className="flex-1 flex flex-col items-center justify-center py-2 px-1 min-h-[48px] relative z-10 transition-transform active:scale-95 cursor-pointer"
           >
             <div className={`transition-all duration-200 ${activeIndex === 0 ? 'scale-110 -translate-y-0.5' : 'text-[#a5b4fc]/70 hover:text-white'}`}>
-              <Swords 
+              <Gamepad2 
                 size={22} 
                 className={activeIndex === 0 ? 'text-white drop-shadow-[0_0_10px_rgba(192,132,252,0.9)]' : ''} 
               />
             </div>
             <span className={`text-[10px] font-bold tracking-wider uppercase mt-1 transition-colors ${activeIndex === 0 ? 'text-purple-200 font-extrabold drop-shadow-[0_0_6px_rgba(192,132,252,0.8)]' : 'text-[#a5b4fc]/70'}`}>
-              Arena
+              Lobby
             </span>
           </button>
 
-          {/* 2. Tournaments */}
+          {/* 2. Arena */}
           <button
-            onClick={() => onSelectTab('tournaments')}
+            onClick={() => onSelectTab('arena')}
             className="flex-1 flex flex-col items-center justify-center py-2 px-1 min-h-[48px] relative z-10 transition-transform active:scale-95 cursor-pointer"
           >
             <div className={`transition-all duration-200 ${activeIndex === 1 ? 'scale-110 -translate-y-0.5' : 'text-[#a5b4fc]/70 hover:text-white'}`}>
-              <Trophy 
+              <Swords 
                 size={22} 
                 className={activeIndex === 1 ? 'text-white drop-shadow-[0_0_10px_rgba(192,132,252,0.9)]' : ''} 
               />
             </div>
             <span className={`text-[10px] font-bold tracking-wider uppercase mt-1 transition-colors ${activeIndex === 1 ? 'text-purple-200 font-extrabold drop-shadow-[0_0_6px_rgba(192,132,252,0.8)]' : 'text-[#a5b4fc]/70'}`}>
-              Tourneys
+              Arena
             </span>
           </button>
 
-          {/* 3. Squad */}
+          {/* 3. Tournaments */}
           <button
-            onClick={() => onSelectTab('squad')}
+            onClick={() => onSelectTab('tournaments')}
             className="flex-1 flex flex-col items-center justify-center py-2 px-1 min-h-[48px] relative z-10 transition-transform active:scale-95 cursor-pointer"
           >
             <div className={`transition-all duration-200 ${activeIndex === 2 ? 'scale-110 -translate-y-0.5' : 'text-[#a5b4fc]/70 hover:text-white'}`}>
-              <Users 
+              <Trophy 
                 size={22} 
                 className={activeIndex === 2 ? 'text-white drop-shadow-[0_0_10px_rgba(192,132,252,0.9)]' : ''} 
               />
             </div>
             <span className={`text-[10px] font-bold tracking-wider uppercase mt-1 transition-colors ${activeIndex === 2 ? 'text-purple-200 font-extrabold drop-shadow-[0_0_6px_rgba(192,132,252,0.8)]' : 'text-[#a5b4fc]/70'}`}>
-              Squad
+              Tourneys
             </span>
           </button>
 

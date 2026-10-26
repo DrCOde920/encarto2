@@ -197,7 +197,7 @@ export class AdminController {
    */
   static async getMatches(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      let matches = [];
+      let matches: any[] = [];
       try {
         matches = await prisma.match.findMany({
           take: 50,
@@ -222,7 +222,7 @@ export class AdminController {
    */
   static async getAuditLogs(req: Request, res: Response, next: NextFunction): Promise<void> {
     try {
-      let logs = [];
+      let logs: any[] = [];
       try {
         logs = await prisma.auditLog.findMany({
           take: 50,

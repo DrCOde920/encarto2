@@ -50,7 +50,6 @@ export class EncartoArenaGame {
 
     this.game = new Phaser.Game(config);
 
-    // Pass data into the scene when ready
     this.game.events.once('ready', () => {
       this.scene = this.game?.scene.getScene('ArenaCombatScene') as ArenaCombatScene;
       if (this.scene) {
@@ -79,6 +78,30 @@ export class EncartoArenaGame {
 
   public isMuted(): boolean {
     return this.audioManager.getMuted();
+  }
+
+  public setTouchMovement(x: number, y: number, aimAngle?: number, isActive?: boolean) {
+    if (this.scene && this.scene.inputController) {
+      this.scene.inputController.setTouchMove(x, y, aimAngle, isActive);
+    }
+  }
+
+  public setTouchAttack(isAttacking: boolean) {
+    if (this.scene && this.scene.inputController) {
+      this.scene.inputController.setTouchAttack(isAttacking);
+    }
+  }
+
+  public setTouchSpecial(isSpecial: boolean) {
+    if (this.scene && this.scene.inputController) {
+      this.scene.inputController.setTouchSpecial(isSpecial);
+    }
+  }
+
+  public triggerTouchDash() {
+    if (this.scene && this.scene.inputController) {
+      this.scene.inputController.triggerTouchDash();
+    }
   }
 
   public destroy() {
