@@ -37,6 +37,8 @@ import {
   TournamentBracketMatch 
 } from './types.ts';
 
+import type { BoardMatch } from './BoardGamePicker.tsx';
+
 interface GamesTournamentsCardsProps {
   games: GameCardItem[];
   tournaments: Tournament[];
@@ -45,10 +47,9 @@ interface GamesTournamentsCardsProps {
   streams: Stream[];
   profile: PlayerProfile;
   tickets: Ticket[];
-  onPlayGame: (game: GameCardItem) => void;
+  onPlayGame: (game: GameCardItem, opponent: BoardMatch['opponent']) => void;
   onRegisterTournament: (t: Tournament) => Ticket | undefined;
   onClaimQuestReward?: (questId: string, reward: number, xp: number) => void;
-  onOpenDuels?: () => void;
   onOpenFixtures?: () => void;
   onOpenStreams?: () => void;
 }
@@ -66,19 +67,15 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
   onPlayGame,
   onRegisterTournament,
   onClaimQuestReward,
-  onOpenDuels,
   onOpenFixtures,
   onOpenStreams,
 }) => {
   const [activeTab, setActiveTab] = useState<CardFilterTab>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedGameFilter, setSelectedGameFilter] = useState<string>('all');
   
   // Modals state
   const [viewingTournament, setViewingTournament] = useState<Tournament | null>(null);
   const [successTicket, setSuccessTicket] = useState<Ticket | null>(null);
-  const [showQuickMatchModal, setShowQuickMatchModal] = useState<GameCardItem | null>(null);
-  const [matchmakingStatus, setMatchmakingStatus] = useState<'idle' | 'searching' | 'found'>('idle');
   const [localQuests, setLocalQuests] = useState<DailyQuest[]>(quests);
 
   // Sync external quests updates
@@ -111,28 +108,12 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
     }
   };
 
-  const handleStartQuickMatch = (game: GameCardItem) => {
-    setShowQuickMatchModal(game);
-    setMatchmakingStatus('searching');
-    setTimeout(() => {
-      setMatchmakingStatus('found');
-    }, 1800);
-  };
-
-  const handleLaunchFoundMatch = (game: GameCardItem) => {
-    setShowQuickMatchModal(null);
-    setMatchmakingStatus('idle');
-    onPlayGame(game);
-  };
-
   // Filtered lists
   const query = searchQuery.toLowerCase().trim();
 
-  const filteredGames = games.filter(g => {
-    const matchesSearch = !query || g.name.toLowerCase().includes(query) || g.genre.toLowerCase().includes(query) || g.description.toLowerCase().includes(query);
-    const matchesCategory = selectedGameFilter === 'all' || g.genre.toLowerCase().includes(selectedGameFilter.toLowerCase());
-    return matchesSearch && matchesCategory;
-  });
+  const filteredGames = games.filter(g =>
+    !query || g.name.toLowerCase().includes(query) || g.genre.toLowerCase().includes(query) || g.description.toLowerCase().includes(query)
+  );
 
   const filteredTournaments = tournaments.filter(t => {
     const matchesSearch = !query || t.name.toLowerCase().includes(query) || t.game.toLowerCase().includes(query);
@@ -162,11 +143,11 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
                 <Sparkles size={11} className="text-cyan-300" /> Card Showcase
               </span>
               <span className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider">
-                Real-Time Arena & Circuits
+                Game library
               </span>
             </div>
             <h3 className="text-xl sm:text-3xl font-black text-transparent bg-clip-text bg-gradient-to-r from-purple-200 via-white to-cyan-200 uppercase tracking-tight">
-              Games, Tournaments & Action Deck
+              Games and tournaments
             </h3>
           </div>
 
@@ -268,7 +249,7 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
                   </span>
                 </h4>
                 <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest">
-                  Real-time playable arenas, retro racers & tactical duel battlegrounds
+                  Share a screen or practice against a bot.
                 </p>
               </div>
             </div>
@@ -312,15 +293,6 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
                     )}
                   </div>
 
-                  {/* Rating & Live Players */}
-                  <div className="absolute bottom-2.5 left-3 right-3 flex items-center justify-between text-[10px] font-bold">
-                    <span className="text-yellow-300 flex items-center gap-1 bg-black/60 backdrop-blur-sm px-2 py-0.5 rounded-md border border-white/10 font-mono">
-                      ★ {game.rating.toFixed(1)}
-                    </span>
-                    <span className="text-zinc-300 bg-black/60 backdrop-blur-sm px-2 py-0.5 rounded-md border border-white/10 flex items-center gap-1">
-                      <Users size={11} className="text-purple-300" /> {game.playersCount}
-                    </span>
-                  </div>
                 </div>
 
                 {/* Content */}
@@ -346,30 +318,20 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
                     ))}
                   </div>
 
-                  {/* Tournaments info pill */}
-                  <div className="flex items-center justify-between text-[10px] font-bold pt-2 border-t border-purple-500/15 text-zinc-400">
-                    <span className="flex items-center gap-1 text-purple-300">
-                      <Trophy size={12} className="text-amber-400" /> {game.tournamentsCount} Tournaments
-                    </span>
-                    <span className="text-cyan-400 font-mono">
-                      {game.difficulty} Tier
-                    </span>
-                  </div>
-
                   {/* Action Buttons */}
                   <div className="mt-auto pt-2 grid grid-cols-2 gap-2">
                     <button
-                      onClick={() => onPlayGame(game)}
+                      onClick={() => onPlayGame(game, 'local')}
                       className="w-full py-2.5 px-2.5 bg-gradient-to-r from-purple-600 to-cyan-500 hover:from-purple-500 hover:to-cyan-400 text-white rounded-xl text-[10px] font-black uppercase tracking-wider shadow-[0_0_15px_rgba(168,85,247,0.4)] hover:shadow-[0_0_22px_rgba(56,189,248,0.6)] active:scale-95 transition-all flex items-center justify-center gap-1.5 cursor-pointer min-h-[42px]"
                     >
-                      <Play size={12} className="fill-white shrink-0" /> <span>Play Now</span>
+                      <Play size={12} className="fill-white shrink-0" /> <span>Two players</span>
                     </button>
 
                     <button
-                      onClick={() => handleStartQuickMatch(game)}
+                      onClick={() => onPlayGame(game, 'bot')}
                       className="w-full py-2.5 px-2.5 bg-purple-950/60 hover:bg-purple-900/80 text-purple-200 hover:text-white rounded-xl text-[10px] font-black uppercase tracking-wider border border-purple-500/30 hover:border-cyan-400/40 active:scale-95 transition-all flex items-center justify-center gap-1 cursor-pointer min-h-[42px]"
                     >
-                      <Zap size={12} className="text-cyan-300 shrink-0" /> <span>Scrim Duel</span>
+                      <Zap size={12} className="text-cyan-300 shrink-0" /> <span>Practice vs. bot</span>
                     </button>
                   </div>
                 </div>
@@ -403,6 +365,9 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
             </div>
           </div>
 
+          {filteredTournaments.length === 0 && (
+            <p className="text-sm text-slate-300">{query ? 'No open tournaments match your search.' : 'No tournaments are open.'}</p>
+          )}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredTournaments.map((t) => {
               const registered = isTournamentRegistered(t.name);
@@ -869,61 +834,6 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
         </div>
       )}
 
-      {/* ======================================================== */}
-      {/* MODAL 3: QUICK SCRIM / MATCHMAKING MODAL                 */}
-      {/* ======================================================== */}
-      {showQuickMatchModal && (
-        <div className="fixed inset-0 z-[1000] flex items-center justify-center p-3 sm:p-6 bg-black/90 backdrop-blur-xl animate-in fade-in duration-300">
-          <div className="glass-panel w-full max-w-md rounded-3xl sm:rounded-[2.5rem] border border-purple-500/40 shadow-[0_0_40px_rgba(168,85,247,0.35)] bg-[#0d0924]/95 p-5 sm:p-8 flex flex-col items-center text-center space-y-6">
-            <div className="w-16 h-16 rounded-2xl bg-purple-950/80 border border-purple-500/50 flex items-center justify-center text-cyan-300 shadow-[0_0_20px_rgba(168,85,247,0.5)]">
-              <Zap size={32} className="animate-pulse" />
-            </div>
-
-            <div>
-              <h3 className="text-2xl font-black text-white uppercase tracking-tight">
-                {showQuickMatchModal.name}
-              </h3>
-              <p className="text-xs text-purple-300 font-bold uppercase tracking-wider mt-1">
-                {matchmakingStatus === 'searching' ? 'Scanning Global Lobbies & Server Ping...' : 'Opponent Found! Ready to Battle'}
-              </p>
-            </div>
-
-            {matchmakingStatus === 'searching' ? (
-              <div className="space-y-4 w-full py-4">
-                <div className="w-12 h-12 mx-auto rounded-full border-4 border-purple-500/30 border-t-cyan-400 animate-spin" />
-                <p className="text-[10px] text-zinc-400 font-mono uppercase tracking-widest">Latency: 24ms • Region: EU-Central</p>
-              </div>
-            ) : (
-              <div className="p-4 rounded-2xl bg-black/60 border border-cyan-400/50 w-full space-y-2 animate-in zoom-in-95">
-                <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest">Matched Contender</p>
-                <div className="flex items-center justify-center gap-3">
-                  <span className="text-sm font-black text-white uppercase">BakugoBoom</span>
-                  <span className="text-xs font-mono text-cyan-300 font-black">Rank 14</span>
-                </div>
-                <p className="text-[9px] text-amber-300 font-mono">Wager: 20 M3GA Coins</p>
-              </div>
-            )}
-
-            <div className="flex gap-3 w-full">
-              <button
-                onClick={() => { setShowQuickMatchModal(null); setMatchmakingStatus('idle'); }}
-                className="flex-1 py-3.5 rounded-xl border border-white/10 text-zinc-400 hover:text-white text-[10px] font-black uppercase tracking-wider transition-all"
-              >
-                Cancel
-              </button>
-
-              {matchmakingStatus === 'found' && (
-                <button
-                  onClick={() => handleLaunchFoundMatch(showQuickMatchModal)}
-                  className="flex-1 py-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-cyan-500 text-white text-[10px] font-black uppercase tracking-widest shadow-[0_0_15px_rgba(168,85,247,0.5)] hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-1.5"
-                >
-                  <Play size={12} className="fill-white" /> Enter Match
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

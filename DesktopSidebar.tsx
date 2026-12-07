@@ -14,7 +14,6 @@ import {
   Settings,
   CalendarDays,
   Info,
-  Flame
 } from 'lucide-react';
 import { PanelType, PlayerProfile } from './types.ts';
 
@@ -40,7 +39,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
     },
     {
       panel: PanelType.ARENA,
-      label: 'Arena',
+      label: 'Games',
       icon: <Swords size={22} />,
       isActive: activePanel === PanelType.ARENA,
     },
@@ -61,12 +60,6 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
       label: 'Store',
       icon: <Store size={22} />,
       isActive: activePanel === PanelType.STORE,
-    },
-    {
-      panel: PanelType.PVP,
-      label: 'Duels',
-      icon: <Flame size={22} />,
-      isActive: activePanel === PanelType.PVP,
     },
     {
       panel: PanelType.HALL_OF_FAME,

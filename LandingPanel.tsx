@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { ArrowRight, Gamepad2, Play, RotateCcw, Settings, Trophy, Users } from 'lucide-react';
+import { ArrowRight, Gamepad2, Settings, Trophy, Users } from 'lucide-react';
 import { LogoComponent } from './components.tsx';
-import { getLastGameSession, getOrCreateGuestProfile, type GameSession } from './guestManager.ts';
+import { getOrCreateGuestProfile } from './guestManager.ts';
+import { BoardGamePicker, type BoardMatch } from './BoardGamePicker.tsx';
 import { PanelType } from './types.ts';
-
-type MatchOptions = Pick<GameSession, 'gameId' | 'mode' | 'difficulty' | 'botCount'>;
 
 interface LandingPanelProps {
   onEnter: (panel?: PanelType) => void;
@@ -12,37 +11,22 @@ interface LandingPanelProps {
   onCreateAccount: () => void;
   onAdminAccess: () => void;
   onDemoLogin: () => Promise<void>;
-  onPlayNow: (options: MatchOptions) => void;
+  onPlayNow: (match: BoardMatch) => void;
   onOpenSettings: () => void;
 }
 
-const games = [
-  { id: 'encarto-mecha-strike', name: 'Encarto Mecha Strike', genre: 'Arena combat' },
-  { id: 'cyber-stunt-bike', name: 'Cyber Stunt Bike Trials', genre: 'Stunt riding' },
-  { id: 'neon-hypercar-gp', name: 'Neon Hypercar Grand Prix', genre: 'Circuit racing' },
-  { id: 'quantum-cyber-chess', name: 'Quantum Cyber Chess', genre: 'Chess' },
-  { id: 'cyber-checkers-strike', name: 'Cyber Checkers Strike', genre: 'Checkers' },
-];
-
-const defaultMatch: MatchOptions = { gameId: games[0].id, mode: 'BOT_DUEL', difficulty: 'NORMAL', botCount: 1 };
-
 const destinations = [
-  { label: 'Game library', description: 'Choose a game and start a practice match.', panel: PanelType.ARENA, icon: Gamepad2 },
+  { label: 'Board games', description: 'Play Chess or Checkers.', panel: PanelType.ARENA, icon: Gamepad2 },
   { label: 'Tournaments', description: 'Browse events and view brackets.', panel: PanelType.TOURNAMENTS, icon: Trophy },
   { label: 'Teams', description: 'Find a team or start your own.', panel: PanelType.TEAMS, icon: Users },
 ];
-
-const inputClass = 'mt-1.5 block min-h-11 w-full rounded-lg border border-slate-600 bg-[#0b0c1a] px-3 text-sm text-white';
 
 export default function LandingPanel({
   onEnter, onSignIn, onCreateAccount, onAdminAccess, onDemoLogin, onPlayNow, onOpenSettings,
 }: LandingPanelProps) {
   const [guest] = useState(getOrCreateGuestProfile);
-  const [lastSession] = useState(getLastGameSession);
-  const [match, setMatch] = useState(defaultMatch);
   const [startingDemo, setStartingDemo] = useState(false);
   const [demoError, setDemoError] = useState(false);
-  const isMecha = match.gameId === defaultMatch.gameId;
 
   async function startDemo() {
     setStartingDemo(true);
@@ -82,61 +66,19 @@ export default function LandingPanel({
         <section className="grid items-start gap-8 border-b border-white/10 py-10 sm:py-16 lg:grid-cols-[1fr_.85fr] lg:gap-16 lg:py-20">
           <div className="min-w-0">
             <p className="mb-4 text-sm text-cyan-200">Playing as <strong>{guest.gamertag}</strong> · Guest</p>
-            <h1 className="text-4xl font-black leading-[1.05] tracking-tight sm:text-6xl">Play Encarto</h1>
-            <p className="mt-4 max-w-md text-base leading-7 text-slate-300">Start a 1v1 bot match in Encarto Mecha Strike. You can play as a guest.</p>
+            <h1 className="text-4xl font-black leading-[1.05] tracking-tight sm:text-6xl">Chess & Checkers</h1>
+            <p className="mt-4 max-w-md text-base leading-7 text-slate-300">Play a friend on the same device or practice against a bot. You can play as a guest.</p>
             <div className="mt-6 flex flex-wrap gap-3">
-              <button type="button" onClick={() => onPlayNow(defaultMatch)} className="inline-flex min-h-12 items-center gap-2 rounded-lg bg-cyan-300 px-5 font-bold text-slate-950 hover:bg-cyan-200">
-                <Play size={17} aria-hidden="true" /> Play a 1v1 bot match
-              </button>
               <button type="button" onClick={() => onEnter()} className="inline-flex min-h-12 items-center gap-2 rounded-lg border border-slate-600 px-4 font-semibold hover:bg-white/10">
                 Browse lobby <ArrowRight size={17} aria-hidden="true" />
               </button>
             </div>
-            {lastSession && (
-              <button type="button" onClick={() => onPlayNow(lastSession)} className="mt-4 inline-flex min-h-11 items-center gap-2 rounded px-1 text-left text-sm text-cyan-200 hover:text-white">
-                <RotateCcw size={16} className="shrink-0" aria-hidden="true" /> Play {lastSession.gameTitle} again
-              </button>
-            )}
           </div>
 
-          <form onSubmit={event => {
-            event.preventDefault();
-            onPlayNow({
-              ...match,
-              mode: isMecha ? match.mode : defaultMatch.mode,
-              botCount: isMecha && match.mode === 'BOT_SKIRMISH' ? 2 : 1,
-            });
-          }} className="min-w-0 rounded-2xl border border-violet-400/25 bg-gradient-to-br from-[#1c1835] to-[#101121] p-5 sm:p-7">
-            <h2 className="text-xl font-bold">Set up a practice match</h2>
-            <label className="mt-5 block text-sm font-medium text-slate-200">
-              Game
-              <select value={match.gameId} onChange={event => setMatch({ ...match, gameId: event.target.value })} className={inputClass}>
-                {games.map(game => <option key={game.id} value={game.id}>{game.name}</option>)}
-              </select>
-            </label>
-            <p className="mt-2 text-xs text-slate-400">{games.find(game => game.id === match.gameId)?.genre}</p>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <label className="block text-sm font-medium text-slate-200">
-                Difficulty
-                <select value={match.difficulty} onChange={event => setMatch({ ...match, difficulty: event.target.value as MatchOptions['difficulty'] })} className={inputClass}>
-                  <option value="EASY">Easy</option>
-                  <option value="NORMAL">Normal</option>
-                  <option value="HARD">Hard</option>
-                </select>
-              </label>
-              {isMecha && (
-                <label className="block text-sm font-medium text-slate-200">
-                  Mode
-                  <select value={match.mode} onChange={event => setMatch({ ...match, mode: event.target.value })} className={inputClass}>
-                    <option value="BOT_DUEL">1v1 bot match</option>
-                    <option value="BOT_SKIRMISH">Two bots</option>
-                    <option value="PRACTICE_DUMMY">Target practice</option>
-                  </select>
-                </label>
-              )}
-            </div>
-            <button type="submit" className="mt-5 min-h-11 w-full rounded-lg bg-white px-4 text-sm font-bold text-slate-950 hover:bg-cyan-100">Start practice match</button>
-          </form>
+          <section aria-labelledby="choose-game" className="min-w-0 space-y-3 rounded-2xl border border-violet-400/25 bg-gradient-to-br from-[#1c1835] to-[#101121] p-5 sm:p-7">
+            <h2 id="choose-game" className="text-xl font-bold">Choose a game</h2>
+            <BoardGamePicker onPlay={onPlayNow} />
+          </section>
         </section>
 
         <section className="py-8 sm:py-10" aria-label="Explore Encarto">

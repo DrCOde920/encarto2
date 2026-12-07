@@ -6,6 +6,7 @@ interface PvpChessProps {
   matchId?: string;
   opponentName?: string;
   isBotMatch?: boolean;
+  localTwoPlayer?: boolean;
   wager?: number;
   onExit: () => void;
   onGameEnd?: (winner: 'White' | 'Black') => void;
@@ -21,6 +22,8 @@ const INITIAL_BOARD: string[][] = [
   ['P', 'P', 'P', 'P', 'P', 'P', 'P', 'P'],
   ['R', 'N', 'B', 'Q', 'K', 'B', 'N', 'R'],
 ];
+
+const PIECE_NAMES: Record<string, string> = { r: 'rook', n: 'knight', b: 'bishop', q: 'queen', k: 'king', p: 'pawn' };
 
 const PIECE_SYMBOLS: Record<string, string> = {
   r: '♜', n: '♞', b: '♝', q: '♛', k: '♚', p: '♟',
@@ -111,6 +114,7 @@ export const PvpChess: React.FC<PvpChessProps> = ({
   matchId,
   opponentName = 'Tactical Bot',
   isBotMatch = true,
+  localTwoPlayer = false,
   wager = 0,
   onExit,
   onGameEnd,
@@ -178,7 +182,7 @@ export const PvpChess: React.FC<PvpChessProps> = ({
 
   // Bot AI or Simulated Opponent Turn for Black
   useEffect(() => {
-    if (winner || turn !== 'Black') return;
+    if (localTwoPlayer || winner || turn !== 'Black') return;
     const timer = setTimeout(() => {
       const allBlackMoves: Array<{ from: [number, number]; to: [number, number]; score: number }> = [];
       const pieceValues: Record<string, number> = { k: 100, q: 9, r: 5, b: 3, n: 3, p: 1 };
@@ -209,11 +213,11 @@ export const PvpChess: React.FC<PvpChessProps> = ({
     }, 650);
 
     return () => clearTimeout(timer);
-  }, [turn, winner, board, executeMove, onGameEnd]);
+  }, [turn, winner, board, executeMove, onGameEnd, localTwoPlayer]);
 
   const handleSquareAction = useCallback(
     (r: number, c: number) => {
-      if (winner || turn !== 'White') return;
+      if (winner || (!localTwoPlayer && turn !== 'White')) return;
       setCursor([r, c]);
 
       if (selected) {
@@ -226,12 +230,13 @@ export const PvpChess: React.FC<PvpChessProps> = ({
 
         const isLegal = validMoves.some(([vr, vc]) => vr === r && vc === c);
         if (isLegal) {
-          executeMove(sr, sc, r, c, board, 'White');
+          executeMove(sr, sc, r, c, board, turn);
           return;
         }
       }
 
-      if (isWhitePiece(board[r][c])) {
+      const ownsPiece = turn === 'White' ? isWhitePiece : isBlackPiece;
+      if (ownsPiece(board[r][c])) {
         setSelected([r, c]);
         setValidMoves(getValidChessMoves(board, r, c));
       } else {
@@ -239,41 +244,37 @@ export const PvpChess: React.FC<PvpChessProps> = ({
         setValidMoves([]);
       }
     },
-    [board, executeMove, selected, turn, validMoves, winner]
+    [board, executeMove, selected, turn, validMoves, winner, localTwoPlayer]
   );
 
-  // PC Keyboard Navigation Support (Arrow keys / WASD + Enter/Space)
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (winner) return;
-      if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) {
-        e.preventDefault();
-      }
-      setCursor(([cr, cc]) => {
-        if (e.key === 'ArrowUp' || e.key === 'w') return [Math.max(0, cr - 1), cc];
-        if (e.key === 'ArrowDown' || e.key === 's') return [Math.min(7, cr + 1), cc];
-        if (e.key === 'ArrowLeft' || e.key === 'a') return [cr, Math.max(0, cc - 1)];
-        if (e.key === 'ArrowRight' || e.key === 'd') return [cr, Math.min(7, cc + 1)];
-        return [cr, cc];
-      });
-      if (e.key === 'Enter' || e.key === ' ') {
-        handleSquareAction(cursor[0], cursor[1]);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [cursor, handleSquareAction, winner]);
+  const moveFocus = (event: React.KeyboardEvent<HTMLButtonElement>, row: number, column: number) => {
+    const direction = {
+      ArrowUp: [-1, 0],
+      ArrowDown: [1, 0],
+      ArrowLeft: [0, -1],
+      ArrowRight: [0, 1],
+    } as const;
+    const offset = direction[event.key as keyof typeof direction];
+    if (!offset) return;
+    event.preventDefault();
+    const nextRow = Math.max(0, Math.min(7, row + offset[0]));
+    const nextColumn = Math.max(0, Math.min(7, column + offset[1]));
+    event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-square="${nextRow}-${nextColumn}"]`)?.focus();
+  };
 
   const resetGame = () => {
     setBoard(INITIAL_BOARD.map((r) => [...r]));
     setSelected(null);
     setValidMoves([]);
     setTurn('White');
+    setCursor([6, 4]);
     setWinner(null);
     setMoveHistory([]);
     setCapturedByWhite([]);
     setCapturedByBlack([]);
   };
+
+  const opponentLabel = localTwoPlayer ? 'Player 2' : opponentName;
 
   return (
     <div className="flex flex-col items-center justify-center w-full bg-zinc-950/95 p-3 sm:p-6 rounded-3xl border border-white/10 shadow-2xl">
@@ -285,12 +286,12 @@ export const PvpChess: React.FC<PvpChessProps> = ({
           </div>
           <div>
             <h2 className="text-lg sm:text-xl font-black italic text-white uppercase tracking-tighter">
-              Grandmaster PvP Chess
+              Chess
             </h2>
             <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-widest text-zinc-400">
               <span className="flex items-center gap-1 text-cyan-400">
-                {isBotMatch ? <Bot className="w-3 h-3" /> : <Users className="w-3 h-3" />}
-                VS {opponentName}
+                {!localTwoPlayer && isBotMatch ? <Bot className="w-3 h-3" /> : <Users className="w-3 h-3" />}
+                {localTwoPlayer ? 'Two players · Same device' : `vs. ${opponentLabel}`}
               </span>
               {wager > 0 && <span className="text-emerald-400">• ${wager} Pot</span>}
             </div>
@@ -308,7 +309,7 @@ export const PvpChess: React.FC<PvpChessProps> = ({
             onClick={onExit}
             className="px-3.5 py-2 bg-red-600/20 text-red-400 border border-red-500/30 rounded-xl font-black uppercase text-[10px] hover:bg-red-600 hover:text-white transition-all min-h-[40px]"
           >
-            Exit Arena
+            Back to games
           </button>
         </div>
       </div>
@@ -317,20 +318,20 @@ export const PvpChess: React.FC<PvpChessProps> = ({
       <div className="w-full max-w-2xl grid grid-cols-2 gap-2 mb-3">
         <div className={`p-2.5 rounded-xl border flex items-center justify-between ${turn === 'White' ? 'bg-amber-500/15 border-amber-500/40' : 'bg-zinc-900/70 border-white/5'}`}>
           <div>
-            <p className="text-[10px] font-black uppercase text-amber-400">You (White)</p>
+            <p className="text-[10px] font-black uppercase text-amber-400">{localTwoPlayer ? 'Player 1 (White)' : 'You (White)'}</p>
             <p className="text-xs font-bold text-white truncate">{capturedByWhite.map((p) => PIECE_SYMBOLS[p]).join(' ') || 'No captures yet'}</p>
           </div>
           {turn === 'White' && !winner && (
-            <span className="px-2 py-0.5 rounded bg-amber-400 text-black text-[9px] font-black uppercase animate-pulse">Your Move</span>
+            <span className="px-2 py-0.5 rounded bg-amber-400 text-black text-[9px] font-black uppercase animate-pulse">{localTwoPlayer ? 'White to move' : 'Your move'}</span>
           )}
         </div>
         <div className={`p-2.5 rounded-xl border flex items-center justify-between ${turn === 'Black' ? 'bg-cyan-500/15 border-cyan-500/40' : 'bg-zinc-900/70 border-white/5'}`}>
           <div>
-            <p className="text-[10px] font-black uppercase text-cyan-400">{opponentName} (Black)</p>
+            <p className="text-[10px] font-black uppercase text-cyan-400">{opponentLabel} (Black)</p>
             <p className="text-xs font-bold text-white truncate">{capturedByBlack.map((p) => PIECE_SYMBOLS[p]).join(' ') || 'No captures yet'}</p>
           </div>
           {turn === 'Black' && !winner && (
-            <span className="px-2 py-0.5 rounded bg-cyan-400 text-black text-[9px] font-black uppercase animate-pulse">Thinking...</span>
+            <span className="px-2 py-0.5 rounded bg-cyan-400 text-black text-[9px] font-black uppercase animate-pulse">{localTwoPlayer ? 'Black to move' : 'Thinking…'}</span>
           )}
         </div>
       </div>
@@ -340,8 +341,7 @@ export const PvpChess: React.FC<PvpChessProps> = ({
           <div className="flex items-center gap-3">
             <Trophy className="w-7 h-7 text-amber-400" />
             <div>
-              <h3 className="text-base font-black uppercase text-white">{winner === 'White' ? 'Victory! You Checkmate' : `${opponentName} Wins!`}</h3>
-              <p className="text-xs text-zinc-300">Match logged to your Encarto rating & progression ledger.</p>
+              <h3 className="text-base font-black uppercase text-white">{winner} wins</h3>
             </div>
           </div>
           <button
@@ -367,7 +367,12 @@ export const PvpChess: React.FC<PvpChessProps> = ({
                 key={`${r}-${c}`}
                 type="button"
                 onClick={() => handleSquareAction(r, c)}
-                aria-label={`Square ${r}-${c} ${piece || 'empty'}`}
+                data-square={`${r}-${c}`}
+                tabIndex={isCursor ? 0 : -1}
+                onFocus={() => setCursor([r, c])}
+                onKeyDown={event => moveFocus(event, r, c)}
+                aria-pressed={isSelected}
+                aria-label={`${'abcdefgh'[c]}${8 - r}, ${piece ? `${isWhitePiece(piece) ? 'White' : 'Black'} ${PIECE_NAMES[piece.toLowerCase()]}` : 'empty'}${isLegalMove ? ', legal move' : ''}`}
                 className={`relative flex items-center justify-center text-2xl sm:text-4xl transition-all duration-100 focus:outline-none ${
                   isDark ? 'bg-zinc-800/95' : 'bg-zinc-600/80'
                 } ${isSelected ? 'ring-inset ring-4 ring-amber-400 bg-amber-500/30' : ''} ${
@@ -405,10 +410,10 @@ export const PvpChess: React.FC<PvpChessProps> = ({
             <Smartphone className="w-3.5 h-3.5 text-amber-400" /> Mobile: Tap piece → Tap green dot
           </span>
           <span className="hidden sm:flex items-center gap-1 text-zinc-300 font-bold">
-            <Monitor className="w-3.5 h-3.5 text-cyan-400" /> PC: Click or WASD/Arrows + Space
+            <Monitor className="w-3.5 h-3.5 text-cyan-400" /> Keyboard: Arrow keys and Enter
           </span>
         </div>
-        <div className="text-[10px] font-mono text-zinc-400 truncate max-w-xs">
+        <div className="text-[10px] font-mono text-zinc-400 break-words max-w-xs">
           {moveHistory.length > 0 ? `Recent: ${moveHistory.slice(0, 3).join(' | ')}` : 'Select any White piece to begin'}
         </div>
       </div>

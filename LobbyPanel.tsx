@@ -31,6 +31,7 @@ import {
   DailyQuest
 } from './types.ts';
 import { AVAILABLE_GAMES, INITIAL_DAILY_QUESTS } from './mockData.ts';
+import type { BoardMatch } from './BoardGamePicker.tsx';
 import { GamesTournamentsCards } from './GamesTournamentsCards.tsx';
 
 interface LobbyPanelProps {
@@ -46,7 +47,7 @@ interface LobbyPanelProps {
   onPanelChange: (panel: PanelType) => void;
   onWalletTab: () => void;
   onRegisterTournament: (t: Tournament) => Ticket | undefined;
-  onPlayGame: (game: GameCardItem) => void;
+  onPlayGame: (game: GameCardItem, opponent: BoardMatch['opponent']) => void;
   onClaimQuestReward?: (questId: string, reward: number, xp: number) => void;
 }
 
@@ -136,7 +137,7 @@ const LobbyPanel: React.FC<LobbyPanelProps> = ({
                   onClick={() => onPanelChange(PanelType.ARENA)} 
                   className="w-full sm:w-auto px-5 sm:px-7 py-3 sm:py-3.5 bg-gradient-to-r from-purple-600 via-fuchsia-600 to-cyan-500 text-white rounded-xl text-xs sm:text-[10px] font-black uppercase tracking-widest shadow-[0_0_28px_rgba(192,132,252,0.6)] hover:shadow-[0_0_38px_rgba(34,211,238,0.8)] hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2 border border-purple-300/60 cursor-pointer min-h-[44px]"
                 >
-                  <Swords size={16} className="text-cyan-200 shrink-0" /> <span>ENTER ARENA (PVP & BOT HUB)</span>
+                  <Swords size={16} className="text-cyan-200 shrink-0" /> <span>Board games</span>
                 </button>
                 <button 
                   onClick={onWalletTab} 
@@ -155,7 +156,7 @@ const LobbyPanel: React.FC<LobbyPanelProps> = ({
       {/* ======================================================== */}
       <GamesTournamentsCards
         games={AVAILABLE_GAMES}
-        tournaments={upcomingTournaments}
+        tournaments={upcomingTournaments.filter(tournament => tournament.status !== 'completed')}
         fixtures={fixtures}
         quests={INITIAL_DAILY_QUESTS}
         streams={streams}
@@ -164,7 +165,6 @@ const LobbyPanel: React.FC<LobbyPanelProps> = ({
         onPlayGame={onPlayGame}
         onRegisterTournament={onRegisterTournament}
         onClaimQuestReward={onClaimQuestReward}
-        onOpenDuels={() => onPanelChange(PanelType.PVP)}
         onOpenFixtures={() => onPanelChange(PanelType.FIXTURES)}
         onOpenStreams={() => onPanelChange(PanelType.STREAMING)}
       />

@@ -17,7 +17,7 @@ interface MobileNavProps {
 
 const tabs = [
   { id: 'lobby', label: 'Lobby', icon: Gamepad2, panel: PanelType.MAIN },
-  { id: 'arena', label: 'Arena', icon: Swords, panel: PanelType.ARENA },
+  { id: 'arena', label: 'Games', icon: Swords, panel: PanelType.ARENA },
   { id: 'tournaments', label: 'Tourneys', accessibleLabel: 'Tournaments', icon: Trophy, panel: PanelType.TOURNAMENTS },
   { id: 'wallet', label: 'Wallet', icon: Wallet, panel: PanelType.ADMIN },
   { id: 'more', label: 'More', icon: LayoutGrid },
@@ -42,7 +42,6 @@ export function MobileNav({
   const destinations = [
     { label: 'Teams', panel: PanelType.TEAMS, icon: Users },
     { label: 'Fixtures', panel: PanelType.FIXTURES, icon: CalendarDays },
-    { label: 'Duels', panel: PanelType.PVP, icon: Swords },
     { label: 'Chat', panel: PanelType.CHAT, icon: MessageSquare },
     { label: 'Streams', panel: PanelType.STREAMING, icon: MonitorPlay },
     { label: 'News', panel: PanelType.BLOG, icon: Newspaper },

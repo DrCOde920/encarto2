@@ -24,7 +24,6 @@ import {
   MonitorPlay,
   BookOpen,
   MessageSquare,
-  Swords,
   Info,
   ShieldCheck,
   CalendarDays,
@@ -39,6 +38,7 @@ import { INITIAL_PROFILE, MOCK_TEAMS, MOCK_NOTIFICATIONS, MOCK_TICKETS, MOCK_ORD
 import { LogoComponent, NavButton, DropdownItem, MoreMenuItem, SectionLoader } from './components.tsx';
 import LobbyPanel from './LobbyPanel.tsx';
 import LandingPanel from './LandingPanel.tsx';
+import type { BoardMatch } from './BoardGamePicker.tsx';
 import { api } from './apiClient.ts';
 import { StardustBackground } from './StardustBackground.tsx';
 import { AnimatedBalance } from './AnimatedBalance.tsx';
@@ -49,8 +49,7 @@ import { SettingsModal } from './components/SettingsModal.tsx';
 import { ErrorBoundary } from './components/ErrorBoundary.tsx';
 import { juice } from './utils/juice.ts';
 
-// Lazy-load secondary panels & ArenaGameHub for ultra-fast initial load (<150KB gzipped)
-const ArenaGameHub = React.lazy(() => import('./ArenaGameHub.tsx').then(m => ({ default: m.ArenaGameHub })));
+const BoardGamesPanel = React.lazy(() => import('./BoardGamesPanel.tsx'));
 const TeamsPanel = React.lazy(() => import('./TeamsPanel.tsx'));
 const NotificationsPanel = React.lazy(() => import('./NotificationsPanel.tsx'));
 const ProfilePanel = React.lazy(() => import('./ProfilePanel.tsx'));
@@ -59,7 +58,6 @@ const StorePanel = React.lazy(() => import('./StorePanel.tsx'));
 const HallOfFamePanel = React.lazy(() => import('./HallOfFamePanel.tsx'));
 const AuthPanel = React.lazy(() => import('./AuthPanel.tsx'));
 const ChatPanel = React.lazy(() => import('./ChatPanel.tsx'));
-const PvPPanel = React.lazy(() => import('./PvPPanel.tsx').then(module => ({ default: module.PvPPanel })));
 const AboutPanel = React.lazy(() => import('./AboutPanel.tsx'));
 const OrganizerPanel = React.lazy(() => import('./OrganizerPanel.tsx'));
 const StreamingPanel = React.lazy(() => import('./StreamingPanel.tsx'));
@@ -76,7 +74,7 @@ const App: React.FC = () => {
   const [authInitialMode, setAuthInitialMode] = useState<'login' | 'register'>('login');
   const [guestProfile, setGuestProfile] = useState(() => getOrCreateGuestProfile());
   const [guestModeActive, setGuestModeActive] = useState(false);
-  const [guestLaunchConfig, setGuestLaunchConfig] = useState<any>(null);
+  const [boardMatch, setBoardMatch] = useState<BoardMatch | null>(null);
 
   const [activePanel, setActivePanel] = useState<PanelType>(PanelType.MAIN);
   const [theme, setTheme] = useState<AnimeTheme>('mha');
@@ -108,7 +106,6 @@ const App: React.FC = () => {
   const [showHeaderNotifications, setShowHeaderNotifications] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [dataSaverActive, setDataSaverActive] = useState(() => juice.getSettings().dataSaver);
-  const [isMatchRunning, setIsMatchRunning] = useState(false);
   const [adminBackdoor, setAdminBackdoor] = useState(false);
   
   const [editFields, setEditFields] = useState({ ...profile, password: '', selectedTheme: theme });
@@ -168,17 +165,12 @@ const App: React.FC = () => {
     });
   }, []);
 
-  // Support ?autostart=1 to launch directly into a guest bot match
+  // Support the existing guest autostart link with chess practice.
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
       if (params.get('autostart') === '1') {
-        setGuestLaunchConfig({
-          gameId: 'encarto-mecha-strike',
-          mode: 'BOT_DUEL',
-          difficulty: 'NORMAL',
-          botCount: 1,
-        });
+        setBoardMatch({ game: 'chess', opponent: 'bot' });
         setGuestModeActive(true);
         setActivePanel(PanelType.ARENA);
       }
@@ -409,26 +401,15 @@ const App: React.FC = () => {
     return newTicket;
   };
 
-  const handlePlayGame = (game: GameCardItem) => {
-    const gameIdMap: Record<string, string> = {
-      arena: 'encarto-mecha-strike',
-      bike: 'cyber-stunt-bike',
-      racing: 'neon-hypercar-gp',
-      chess: 'quantum-cyber-chess',
-      checkers: 'cyber-checkers-strike',
-    };
-    const mappedGameId = game.playableType ? gameIdMap[game.playableType] : undefined;
-    if (mappedGameId) {
-      setGuestLaunchConfig({
-        gameId: mappedGameId,
-        mode: 'BOT_DUEL',
-        difficulty: 'NORMAL',
-        botCount: 1,
-        timestamp: Date.now(),
-      });
-      setActivePanel(PanelType.ARENA);
-    } else {
-      setActivePanel(PanelType.TOURNAMENTS);
+  const startBoardMatch = (match: BoardMatch) => {
+    setBoardMatch(match);
+    setGuestModeActive(true);
+    setActivePanel(PanelType.ARENA);
+  };
+
+  const handlePlayGame = (game: GameCardItem, opponent: BoardMatch['opponent']) => {
+    if (game.playableType === 'chess' || game.playableType === 'checkers') {
+      startBoardMatch({ game: game.playableType, opponent });
     }
   };
 
@@ -497,17 +478,6 @@ const App: React.FC = () => {
     }));
   };
 
-  const handleStartQuickBotMatch = (launchOptions?: any) => {
-    setGuestLaunchConfig(launchOptions || {
-      gameId: 'encarto-mecha-strike',
-      mode: 'BOT_DUEL',
-      difficulty: 'NORMAL',
-      botCount: 1,
-    });
-    setGuestModeActive(true);
-    setActivePanel(PanelType.ARENA);
-  };
-
   const openAuth = (mode: 'login' | 'register', adminAccess = false) => {
     setAdminBackdoor(adminAccess);
     setAuthInitialMode(mode);
@@ -542,7 +512,7 @@ const App: React.FC = () => {
           }}
           onSignIn={() => openAuth('login')}
           onCreateAccount={handleClaimAccount}
-          onPlayNow={handleStartQuickBotMatch}
+          onPlayNow={startBoardMatch}
           onOpenSettings={() => setShowSettings(true)}
           onAdminAccess={() => openAuth('login', true)}
           onDemoLogin={async () => {
@@ -564,6 +534,7 @@ const App: React.FC = () => {
       setActivePanel(PanelType.MAIN);
       setShowMoreMenu(false);
     } else if (tab === 'arena') {
+      setBoardMatch(null);
       setActivePanel(PanelType.ARENA);
       setShowMoreMenu(false);
     } else if (tab === 'tournaments') {
@@ -579,6 +550,7 @@ const App: React.FC = () => {
   };
 
   const handleSelectPanel = (panel: PanelType, tab?: any) => {
+    setBoardMatch(null);
     setActivePanel(panel);
     if (tab) setProfileTab(tab);
     setShowMoreMenu(false);
@@ -590,7 +562,7 @@ const App: React.FC = () => {
       <StardustBackground />
       
       {/* Top Navigation Bar with Glowing Light Purple / Neon Blue Esports Vibe */}
-      <header className={`px-2.5 sm:px-6 py-2 sm:py-2.5 flex justify-between items-center gap-2 glass-panel sticky top-0 z-[120] border-b border-purple-500/25 bg-[#0b0b2b]/90 backdrop-blur-xl shadow-[0_4px_30px_rgba(7,5,26,0.8)] w-full max-w-full ${isMatchRunning ? 'hidden' : ''}`}>
+      <header className={`px-2.5 sm:px-6 py-2 sm:py-2.5 flex justify-between items-center gap-2 glass-panel sticky top-0 z-[120] border-b border-purple-500/25 bg-[#0b0b2b]/90 backdrop-blur-xl shadow-[0_4px_30px_rgba(7,5,26,0.8)] w-full max-w-full`}>
         <div className="flex items-center gap-1.5 sm:gap-3 cursor-pointer group shrink-0 min-w-0" onClick={() => setActivePanel(PanelType.MAIN)}>
           <LogoComponent className="w-7 h-7 sm:w-10 sm:h-10 shrink-0" />
           <div className="min-w-0">
@@ -802,7 +774,7 @@ const App: React.FC = () => {
       {/* Main Workspace Layout (Desktop Sidebar on Left + Content Viewport) */}
       <div className="flex-1 flex overflow-hidden relative w-full max-w-full">
 
-        {!activeIsMobile && !isMatchRunning && (
+        {!activeIsMobile && (
           <DesktopSidebar 
             activePanel={activePanel} 
             onSelectPanel={handleSelectPanel} 
@@ -813,9 +785,7 @@ const App: React.FC = () => {
 
         {/* Main Content Viewport */}
         <main ref={mainRef} className={`flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar ${
-          isMatchRunning
-            ? 'w-full p-0 max-w-none'
-            : activeIsMobile 
+          activeIsMobile
               ? 'max-w-md mx-auto w-full px-3 sm:px-4 pt-3 sm:pt-4 pb-28' 
               : 'w-full px-3.5 sm:px-6 py-4 sm:py-6 pb-16 max-w-7xl mx-auto'
         }`}>
@@ -843,7 +813,7 @@ const App: React.FC = () => {
             shopItems={SHOP_ITEMS}
             streams={MOCK_STREAMS}
             tickets={tickets}
-            onPanelChange={setActivePanel} 
+            onPanelChange={handleSelectPanel}
             onWalletTab={() => { setActivePanel(PanelType.ADMIN); setProfileTab('wallet'); }} 
             onRegisterTournament={handleRegisterTournament}
             onPlayGame={handlePlayGame}
@@ -887,23 +857,11 @@ const App: React.FC = () => {
           <HallOfFamePanel />
         )}
         {activePanel === PanelType.CHAT && <ChatPanel profile={profile} myTeam={myTeam} />}
-        {activePanel === PanelType.PVP && (
-          <PvPPanel profile={profile} onBalanceChange={delta => setProfile(previous => ({ ...previous, balance: previous.balance + delta }))} />
-        )}
-        {activePanel === PanelType.ARENA && (
-          <ArenaGameHub
-            profile={profile}
-            onBackToMain={() => {
-              if (!isLoggedIn) {
-                setGuestModeActive(false);
-              } else {
-                setActivePanel(PanelType.MAIN);
-              }
-            }}
-            onClaimAccount={handleClaimAccount}
-            onRunningStateChange={setIsMatchRunning}
-            isGuest={!isLoggedIn}
-            initialLaunch={guestLaunchConfig}
+        {(activePanel === PanelType.ARENA || activePanel === PanelType.PVP) && (
+          <BoardGamesPanel
+            match={boardMatch}
+            onPlay={startBoardMatch}
+            onExit={() => setBoardMatch(null)}
           />
         )}
         {activePanel === PanelType.ABOUT && <AboutPanel />}
@@ -970,7 +928,7 @@ const App: React.FC = () => {
       </div>
 
       {/* Floating Bottom Tab Bar on Mobile (under 768px or activeIsMobile) */}
-      {activeIsMobile && !isMatchRunning && (
+      {activeIsMobile && (
         <MobileNav 
           activePanel={activePanel}
           profileTab={profileTab}
