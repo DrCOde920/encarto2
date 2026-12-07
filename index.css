@@ -891,3 +891,9 @@ button:active:not(:disabled),
 }
 
 
+
+/* Keep the keyboard focus visible across themes and interactive panels. */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid #67e8f9;
+  outline-offset: 3px;
+}

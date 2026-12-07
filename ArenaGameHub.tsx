@@ -819,7 +819,7 @@ export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({
             </h1>
             
             <p className="text-sm text-[#a5b4fc] font-medium leading-relaxed">
-              Launch top-tier cyber esports titles. Choose a game card below to customize bot difficulty, count, and duration for solo practice, or join the live PvP wager queue.
+              Choose a game to practice against bots or look for an online opponent.
             </p>
           </div>
 
@@ -880,7 +880,7 @@ export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({
             type="text"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder="Search arena games..."
+            placeholder="Search games"
             className="w-full pl-10 pr-4 py-2 bg-[#0b0b2b]/80 border border-purple-500/30 rounded-xl text-xs text-white placeholder-purple-400/50 focus:border-purple-300 focus:outline-none shadow-inner"
           />
         </div>
@@ -1764,8 +1764,8 @@ export const ArenaGameHub: React.FC<ArenaGameHubProps> = ({
                       <Smartphone size={22} />
                     </div>
                     <div className="text-left">
-                      <p className="text-[10px] font-black uppercase text-cyan-300">Tilt Device to Landscape</p>
-                      <p className="text-[9px] text-[#a5b4fc]">Rotate sideways for full mobile controls</p>
+                      <p className="text-[10px] font-black uppercase text-cyan-300">Rotate your device</p>
+                      <p className="text-[9px] text-[#a5b4fc]">Landscape gives the controls more room.</p>
                     </div>
                   </div>
 

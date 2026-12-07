@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   Sliders,
   X,
@@ -27,15 +27,22 @@ interface SettingsModalProps {
 }
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   const [settings, setSettings] = useState<JuiceSettings>(() => juice.getSettings());
   const [networkInfo] = useState(() => detectNetworkDataSaver());
 
   useEffect(() => {
     if (!isOpen) return;
+    const dialog = dialogRef.current;
+    dialog?.showModal();
     setSettings(juice.getSettings());
-    return juice.subscribe(() => {
+    const unsubscribe = juice.subscribe(() => {
       setSettings(juice.getSettings());
     });
+    return () => {
+      unsubscribe();
+      dialog?.close();
+    };
   }, [isOpen]);
 
   if (!isOpen) return null;
@@ -47,20 +54,19 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   };
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Game Settings & Mobile Controls"
-      className="fixed inset-0 z-[220] flex items-end sm:items-center justify-center bg-black/80 p-0 sm:p-4 animate-fade-in"
-      onClick={onClose}
+    <dialog
+      ref={dialogRef}
+      aria-labelledby="settings-heading"
+      className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[92dvh] w-full max-w-none rounded-t-2xl border border-violet-400/30 bg-[#101024] text-white backdrop:bg-black/80 sm:inset-0 sm:m-auto sm:max-w-xl sm:rounded-2xl"
+      onCancel={event => {
+        event.preventDefault();
+        onClose();
+      }}
+      onClick={event => {
+        if (event.target === event.currentTarget) onClose();
+      }}
     >
-      <div
-        className="w-full sm:max-w-xl max-h-[92vh] overflow-y-auto custom-scrollbar rounded-t-3xl sm:rounded-3xl border border-purple-500/40 bg-[#07051a] p-5 sm:p-7 shadow-[0_0_50px_rgba(168,85,247,0.35)] text-left"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Drag Handle for mobile */}
-        <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-purple-400/40 sm:hidden" />
-
+      <div className="p-5 sm:p-7">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-purple-500/20 pb-4">
           <div className="flex items-center gap-3">
@@ -68,11 +74,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               <Sliders size={20} />
             </div>
             <div>
-              <h2 className="font-heading text-lg sm:text-xl font-black uppercase tracking-wider text-white">
-                System & Mobile Settings
+              <h2 id="settings-heading" className="font-heading text-lg sm:text-xl font-black uppercase tracking-wider text-white">
+                Game settings
               </h2>
               <p className="text-[11px] text-[#a5b4fc]">
-                Graphics, audio, haptics, data saver & touch ergonomics
+                Graphics, sound, vibration, and touch controls
               </p>
             </div>
           </div>
@@ -105,9 +111,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             <div className="grid grid-cols-3 gap-2">
               {(
                 [
-                  { id: 'auto', label: 'Auto (60fps)', desc: 'Adaptive scaling' },
-                  { id: 'low', label: 'Low', desc: 'Max battery & FPS' },
-                  { id: 'high', label: 'High', desc: 'Full neon effects' },
+                  { id: 'auto', label: 'Auto (60fps)', desc: 'Adjusts to your device' },
+                  { id: 'low', label: 'Low', desc: 'Fewer visual effects' },
+                  { id: 'high', label: 'High', desc: 'All visual effects' },
                 ] as { id: GraphicsQuality; label: string; desc: string }[]
               ).map((opt) => {
                 const isSelected = settings.graphicsQuality === opt.id;
@@ -455,7 +461,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 };
 export default SettingsModal;

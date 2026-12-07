@@ -100,8 +100,8 @@ const StreamingPanel: React.FC<StreamingPanelProps> = ({ streams }) => {
     <div className="max-w-7xl mx-auto space-y-8 sm:space-y-12 animate-in slide-in-from-bottom-4 duration-500 pb-24">
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-6">
         <div>
-          <h2 className="anime-title text-3xl sm:text-5xl text-white uppercase tracking-tight">Stream Hub</h2>
-          <p className="text-gray-500 text-[10px] font-black uppercase tracking-[0.2em] mt-1">Witness the legacy. Broadcast the legend.</p>
+          <h2 className="anime-title text-3xl sm:text-5xl text-white uppercase tracking-tight">Streams</h2>
+          <p className="text-gray-500 text-[10px] font-black uppercase tracking-[0.2em] mt-1">Browse broadcasts and replays.</p>
         </div>
         <div className="flex items-center gap-4">
           <div className="flex bg-white/5 p-1.5 rounded-2xl border border-white/5 w-full sm:w-auto">

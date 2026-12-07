@@ -59,7 +59,7 @@ const StorePanel = React.lazy(() => import('./StorePanel.tsx'));
 const HallOfFamePanel = React.lazy(() => import('./HallOfFamePanel.tsx'));
 const AuthPanel = React.lazy(() => import('./AuthPanel.tsx'));
 const ChatPanel = React.lazy(() => import('./ChatPanel.tsx'));
-const PvPPanel = React.lazy(() => import('./PvPPanel.tsx'));
+const PvPPanel = React.lazy(() => import('./PvPPanel.tsx').then(module => ({ default: module.PvPPanel })));
 const AboutPanel = React.lazy(() => import('./AboutPanel.tsx'));
 const OrganizerPanel = React.lazy(() => import('./OrganizerPanel.tsx'));
 const StreamingPanel = React.lazy(() => import('./StreamingPanel.tsx'));
@@ -109,7 +109,6 @@ const App: React.FC = () => {
   const [showSettings, setShowSettings] = useState(false);
   const [dataSaverActive, setDataSaverActive] = useState(() => juice.getSettings().dataSaver);
   const [isMatchRunning, setIsMatchRunning] = useState(false);
-  const [loadingPanels, setLoadingPanels] = useState<Record<string, boolean>>({});
   const [adminBackdoor, setAdminBackdoor] = useState(false);
   
   const [editFields, setEditFields] = useState({ ...profile, password: '', selectedTheme: theme });
@@ -130,6 +129,20 @@ const App: React.FC = () => {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cropperCanvasRef = useRef<HTMLCanvasElement>(null);
   const cropperImageRef = useRef<HTMLImageElement>(null);
+
+  const mainRef = useRef<HTMLElement>(null);
+  const authDialogRef = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const dialog = authDialogRef.current;
+    if (!showAuth || !guestModeActive || !dialog) return;
+    dialog.showModal();
+    return () => dialog.close();
+  }, [showAuth, guestModeActive]);
+
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0, behavior: 'instant' });
+  }, [activePanel]);
 
   const unreadNotificationsCount = notifications.filter(n => !n.read).length;
 
@@ -213,22 +226,6 @@ const App: React.FC = () => {
       }
     }).catch(() => {});
   }, []);
-
-  useEffect(() => {
-    // Ensure active and upcoming tournaments remain populated for players
-    setTournaments(prev => (prev && prev.length > 0 ? prev : UPCOMING_TOURNAMENTS));
-  }, []);
-
-  useEffect(() => {
-    const panelsWithLoading: PanelType[] = [PanelType.STORE, PanelType.TOURNAMENTS, PanelType.ADMIN, PanelType.TEAMS, PanelType.NOTIFICATIONS, PanelType.HALL_OF_FAME, PanelType.CHAT, PanelType.PVP, PanelType.ABOUT, PanelType.ORGANIZER, PanelType.STREAMING, PanelType.BLOG, PanelType.FIXTURES, PanelType.SYSTEM_ADMIN];
-    if (panelsWithLoading.includes(activePanel)) {
-      setLoadingPanels(prev => ({ ...prev, [activePanel]: true }));
-      const timer = setTimeout(() => {
-        setLoadingPanels(prev => ({ ...prev, [activePanel]: false }));
-      }, 600);
-      return () => clearTimeout(timer);
-    }
-  }, [activePanel]);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
@@ -374,12 +371,13 @@ const App: React.FC = () => {
   };
 
   const handleRegisterTournament = (tournament: Tournament) => {
+    if (tournament.status === 'completed' || tickets.some(ticket => ticket.tournamentName === tournament.name)) return;
     if (profile.balance < tournament.entryFee) {
       alert("Insufficient M3GA coins for entry fee!");
       return;
     }
     if (tournament.registeredPlayers.length >= tournament.maxPlayers) {
-      alert("Deployment failed: Tournament slots are at maximum capacity.");
+      alert("This tournament is full.");
       return;
     }
     const ticketId = `ENC-${tournament.id}-${Math.floor(Math.random() * 9000) + 1000}`;
@@ -510,49 +508,47 @@ const App: React.FC = () => {
     setActivePanel(PanelType.ARENA);
   };
 
-  const handleClaimAccount = () => {
-    setAuthInitialMode('register');
+  const openAuth = (mode: 'login' | 'register', adminAccess = false) => {
+    setAdminBackdoor(adminAccess);
+    setAuthInitialMode(mode);
     setShowAuth(true);
   };
+
+  const handleClaimAccount = () => openAuth('register');
 
   if (!isLoggedIn && !guestModeActive) {
     if (showAuth) {
       return (
         <ErrorBoundary>
-          <React.Suspense fallback={<SectionLoader message="Loading Auth Terminal..." />}>
-            <AuthPanel 
-              onAuthSuccess={handleAuthSuccess} 
-              onCancel={() => setShowAuth(false)} 
-              initialMode={authInitialMode}
-              initialUsername={guestProfile.gamertag}
-            />
-          </React.Suspense>
+          <main>
+            <React.Suspense fallback={<SectionLoader message="Loading sign-in…" />}>
+              <AuthPanel
+                onAuthSuccess={handleAuthSuccess}
+                onCancel={() => setShowAuth(false)}
+                initialMode={authInitialMode}
+                initialUsername={guestProfile.gamertag}
+              />
+            </React.Suspense>
+          </main>
         </ErrorBoundary>
       );
     }
     return (
       <ErrorBoundary>
         <LandingPanel 
-          onEnter={() => {
+          onEnter={(panel = PanelType.MAIN) => {
             setGuestModeActive(true);
-            setActivePanel(PanelType.MAIN);
-          }} 
+            setActivePanel(panel);
+          }}
+          onSignIn={() => openAuth('login')}
+          onCreateAccount={handleClaimAccount}
           onPlayNow={handleStartQuickBotMatch}
           onOpenSettings={() => setShowSettings(true)}
-          onAdminAccess={() => { 
-            setAdminBackdoor(true);
-            setAuthInitialMode('login');
-            setShowAuth(true);
-          }} 
-          onDemoLogin={async (role = 'player') => {
-            try {
-              const res = await api.loginDemo(role === 'admin' ? 'admin' : 'pilot');
-              if (res.user) {
-                handleAuthSuccess(res.user);
-              }
-            } catch (e) {
-              console.error('Demo login error:', e);
-            }
+          onAdminAccess={() => openAuth('login', true)}
+          onDemoLogin={async () => {
+            const response = await api.loginDemo('pilot');
+            if (!response.user) throw new Error('Demo unavailable');
+            handleAuthSuccess(response.user);
           }}
         />
         <SettingsModal isOpen={showSettings} onClose={() => setShowSettings(false)} />
@@ -560,8 +556,6 @@ const App: React.FC = () => {
     );
   }
 
-  const morePanels: PanelType[] = [PanelType.TOURNAMENTS, PanelType.FIXTURES, PanelType.STREAMING, PanelType.BLOG, PanelType.STORE, PanelType.TICKETS, PanelType.ORDERS, PanelType.TEAMS, PanelType.NOTIFICATIONS, PanelType.HALL_OF_FAME, PanelType.CHAT, PanelType.PVP, PanelType.ABOUT, PanelType.ORGANIZER, PanelType.SYSTEM_ADMIN];
-  const isMoreActive = morePanels.includes(activePanel);
   const myTeam = profile.teamId ? teams.find(t => t.id === profile.teamId) || null : null;
   const hasOrganizerRole = profile.ownedItems.includes('role-organizer');
 
@@ -693,7 +687,8 @@ const App: React.FC = () => {
               onClick={() => setShowHeaderNotifications(!showHeaderNotifications)} 
               className="w-9 h-9 sm:min-h-[44px] sm:min-w-[44px] p-1.5 sm:p-2 bg-purple-950/40 rounded-full border border-purple-500/25 hover:border-cyan-400/40 hover:bg-purple-900/40 transition-all relative cursor-pointer flex items-center justify-center"
               title="Notifications"
-              aria-label="Notifications"
+              aria-expanded={showHeaderNotifications}
+              aria-label={unreadNotificationsCount ? `Notifications, ${unreadNotificationsCount} unread` : 'Notifications'}
             >
               <Bell size={16} className="sm:w-[18px] sm:h-[18px] text-purple-300 hover:text-cyan-300" />
               {unreadNotificationsCount > 0 && (
@@ -705,8 +700,8 @@ const App: React.FC = () => {
             {showHeaderNotifications && (
               <div className="fixed left-3 right-3 top-14 sm:absolute sm:left-auto sm:right-0 sm:top-auto sm:mt-3 sm:w-80 glass-panel rounded-2xl border border-purple-500/40 shadow-2xl py-2 overflow-hidden animate-in slide-in-from-top-2 duration-200 z-[130]">
                 <div className="px-4 py-2 border-b border-purple-500/20 mb-1 flex justify-between items-center">
-                  <p className="text-[10px] font-black text-cyan-300 uppercase tracking-widest">Recent Activity</p>
-                  <button onClick={() => { setActivePanel(PanelType.NOTIFICATIONS); setShowHeaderNotifications(false); }} className="text-[8px] font-black text-purple-400 uppercase hover:text-white cursor-pointer">See All</button>
+                  <p className="text-[10px] font-black text-cyan-300 uppercase tracking-widest">Notifications</p>
+                  <button onClick={() => { setActivePanel(PanelType.NOTIFICATIONS); setShowHeaderNotifications(false); }} className="text-[8px] font-black text-purple-400 uppercase hover:text-white cursor-pointer">View all</button>
                 </div>
                 <div className="max-h-64 overflow-y-auto custom-scrollbar">
                   {notifications.slice(0, 5).map(n => (
@@ -729,7 +724,7 @@ const App: React.FC = () => {
             </div>
           )}
 
-          {/* Guest Mode Indicator & Quick Claim Account Button */}
+          {/* Guest Mode Indicator & Quick Create an account Button */}
           {!isLoggedIn && (
             <div className="hidden md:flex items-center gap-2">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-cyan-950/70 border border-cyan-400/40 rounded-full text-xs font-bold text-cyan-200 shadow-[0_0_12px_rgba(6,182,212,0.2)]">
@@ -741,7 +736,7 @@ const App: React.FC = () => {
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white rounded-xl text-xs font-black uppercase tracking-wider shadow-[0_0_15px_rgba(6,182,212,0.35)] transition-all cursor-pointer min-h-[44px]"
               >
                 <Zap size={13} className="text-yellow-300 fill-yellow-300" />
-                <span>Claim Account</span>
+                <span>Create an account</span>
               </button>
             </div>
           )}
@@ -792,7 +787,7 @@ const App: React.FC = () => {
                 <div className="h-px bg-purple-500/20 my-1" />
                 {!isLoggedIn ? (
                   <>
-                    <DropdownItem icon={<Zap size={16} />} label="Claim Account" onClick={handleClaimAccount} color="text-cyan-300" />
+                    <DropdownItem icon={<Zap size={16} />} label="Create an account" onClick={handleClaimAccount} color="text-cyan-300" />
                     <DropdownItem icon={<LogOut size={16} />} label="Exit to Landing" onClick={() => { setGuestModeActive(false); setShowDropdown(false); }} color="text-amber-400" />
                   </>
                 ) : (
@@ -806,11 +801,10 @@ const App: React.FC = () => {
 
       {/* Main Workspace Layout (Desktop Sidebar on Left + Content Viewport) */}
       <div className="flex-1 flex overflow-hidden relative w-full max-w-full">
-        {/* Desktop Left Sidebar Rail (72px expanding to 240px with labels on hover) */}
-        {!activeIsMobile && (
+
+        {!activeIsMobile && !isMatchRunning && (
           <DesktopSidebar 
             activePanel={activePanel} 
-            profileTab={profileTab} 
             onSelectPanel={handleSelectPanel} 
             profile={profile} 
             hasOrganizerRole={hasOrganizerRole} 
@@ -818,7 +812,7 @@ const App: React.FC = () => {
         )}
 
         {/* Main Content Viewport */}
-        <main className={`flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar ${
+        <main ref={mainRef} className={`flex-1 overflow-y-auto overflow-x-hidden custom-scrollbar ${
           isMatchRunning
             ? 'w-full p-0 max-w-none'
             : activeIsMobile 
@@ -835,7 +829,7 @@ const App: React.FC = () => {
 
           {/* Page transition: 200ms fade plus 12px slide-up between sections */}
           <ErrorBoundary>
-            <React.Suspense fallback={<SectionLoader message="Loading Station Module..." />}>
+            <React.Suspense fallback={<SectionLoader message="Loading…" />}>
               <div key={activePanel} className="page-transition-enter w-full max-w-full min-w-0">
 
         {activePanel === PanelType.MAIN && (
@@ -857,7 +851,15 @@ const App: React.FC = () => {
           />
         )}
         {activePanel === PanelType.TEAMS && <TeamsPanel myTeam={myTeam} profile={profile} teams={teams} teamSearchQuery={teamSearchQuery} setTeamSearchQuery={setTeamSearchQuery} isCreatingTeam={isCreatingTeam} setIsCreatingTeam={setIsCreatingTeam} newTeamData={newTeamData} setNewTeamData={setNewTeamData} handleCreateTeam={handleCreateTeam} handleRequestToJoin={handleRequestToJoin} handleActionOnRequest={handleActionOnRequest} />}
-        {activePanel === PanelType.NOTIFICATIONS && <NotificationsPanel notifications={notifications} notifFilter={notifFilter} setNotifFilter={setNotifFilter} markAllRead={() => {}} deleteNotification={() => {}} />}
+        {activePanel === PanelType.NOTIFICATIONS && (
+          <NotificationsPanel
+            notifications={notifications}
+            notifFilter={notifFilter}
+            setNotifFilter={setNotifFilter}
+            markAllRead={() => setNotifications(previous => previous.map(notification => ({ ...notification, read: true })))}
+            deleteNotification={id => setNotifications(previous => previous.filter(notification => notification.id !== id))}
+          />
+        )}
         {activePanel === PanelType.ADMIN && (
           <ProfilePanel 
             profile={profile} 
@@ -876,19 +878,18 @@ const App: React.FC = () => {
           />
         )}
         {activePanel === PanelType.TOURNAMENTS && (
-          loadingPanels[PanelType.TOURNAMENTS] ? <SectionLoader message="Scanning Arena Records..." /> : 
           <TournamentsPanel tournaments={tournaments} onRegister={handleRegisterTournament} tickets={tickets} profile={profile} />
         )}
         {activePanel === PanelType.STORE && (
-          loadingPanels[PanelType.STORE] ? <SectionLoader message="Opening Armory Vault..." /> : 
           <StorePanel items={SHOP_ITEMS} profile={profile} onPurchase={handlePurchase} onEquip={handleEquipTheme} />
         )}
         {activePanel === PanelType.HALL_OF_FAME && (
-          loadingPanels[PanelType.HALL_OF_FAME] ? <SectionLoader message="Recalling Legends..." /> : 
           <HallOfFamePanel />
         )}
         {activePanel === PanelType.CHAT && <ChatPanel profile={profile} myTeam={myTeam} />}
-        {activePanel === PanelType.PVP && <PvPPanel profile={profile} />}
+        {activePanel === PanelType.PVP && (
+          <PvPPanel profile={profile} onBalanceChange={delta => setProfile(previous => ({ ...previous, balance: previous.balance + delta }))} />
+        )}
         {activePanel === PanelType.ARENA && (
           <ArenaGameHub
             profile={profile}
@@ -913,7 +914,6 @@ const App: React.FC = () => {
         {activePanel === PanelType.SYSTEM_ADMIN && profile.isSystemAdmin && <SystemAdminPanel />}
 
         {activePanel === PanelType.TICKETS && (
-          loadingPanels[PanelType.TICKETS] ? <SectionLoader message="Validating Deployment Clearances..." /> :
           <div className="max-w-6xl mx-auto pb-12">
             <DigitalPasses tickets={tickets} />
           </div>
@@ -983,20 +983,26 @@ const App: React.FC = () => {
         />
       )}
 
-      {/* Claim Account / Auth Modal for Guest Players */}
+      {/* Create an account / Auth Modal for Guest Players */}
       {showAuth && guestModeActive && (
-        <div className="fixed inset-0 z-[150] bg-black/90 backdrop-blur-xl flex items-center justify-center p-3 animate-fade-in overflow-y-auto">
-          <div className="w-full max-w-lg my-auto">
-            <React.Suspense fallback={<SectionLoader message="Loading Auth Terminal..." />}>
-              <AuthPanel 
-                onAuthSuccess={handleAuthSuccess} 
-                onCancel={() => setShowAuth(false)} 
-                initialMode={authInitialMode}
-                initialUsername={guestProfile.gamertag}
-              />
-            </React.Suspense>
-          </div>
-        </div>
+        <dialog
+          ref={authDialogRef}
+          aria-label={authInitialMode === 'login' ? 'Sign in' : 'Create an account'}
+          className="m-auto max-h-[94dvh] w-full max-w-lg overflow-y-auto bg-transparent backdrop:bg-black/80"
+          onCancel={event => {
+            event.preventDefault();
+            setShowAuth(false);
+          }}
+        >
+          <React.Suspense fallback={<SectionLoader message="Loading sign-in…" />}>
+            <AuthPanel
+              onAuthSuccess={handleAuthSuccess}
+              onCancel={() => setShowAuth(false)}
+              initialMode={authInitialMode}
+              initialUsername={guestProfile.gamertag}
+            />
+          </React.Suspense>
+        </dialog>
       )}
 
       {/* Global Settings & Data Saver Modal */}

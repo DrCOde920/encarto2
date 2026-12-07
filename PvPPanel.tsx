@@ -26,7 +26,8 @@ import {
   Lock,
   Unlock,
 } from 'lucide-react';
-import { User, Theme } from './types';
+import type { PlayerProfile } from './types';
+import { useToast } from './ToastContext.tsx';
 import { PvpChess } from './PvpChess';
 import { PvpCheckers } from './PvpCheckers';
 import { PvpCarRacing } from './PvpCarRacing';
@@ -36,12 +37,8 @@ import { FullscreenGameShell } from './components/FullscreenGameShell';
 import { api } from './apiClient';
 
 interface PvPPanelProps {
-  currentUser: User;
-  setCurrentUser: React.Dispatch<React.SetStateAction<User | null>>;
-  selectedTheme: Theme;
-  allUsers: any[];
-  setAllUsers: React.Dispatch<React.SetStateAction<any[]>>;
-  showToast: (msg: string, type?: 'success' | 'error' | 'info') => void;
+  profile: Pick<PlayerProfile, 'id' | 'name' | 'balance'>;
+  onBalanceChange: (delta: number) => void;
 }
 
 type MatchmakingTab = 'INSTANT' | 'FRIEND' | 'CHALLENGER' | 'FAIRPLAY';
@@ -62,10 +59,13 @@ const GAMES_META: Array<{
 ];
 
 export const PvPPanel: React.FC<PvPPanelProps> = ({
-  currentUser,
-  setCurrentUser,
-  showToast,
+  profile,
+  onBalanceChange,
 }) => {
+  const { showToast: notify } = useToast();
+  const showToast = useCallback((title: string, type: 'success' | 'error' | 'info' = 'info') => {
+    notify({ title, type: type === 'success' ? 'win' : type });
+  }, [notify]);
   const [activeTab, setActiveTab] = useState<MatchmakingTab>('INSTANT');
   const [selectedGame, setSelectedGame] = useState<SupportedGame>('CHESS');
   const [wager, setWager] = useState<number>(25);
@@ -161,7 +161,7 @@ export const PvPPanel: React.FC<PvPPanelProps> = ({
         const res = await api.triggerInstantBotFallback(instantRequest.id);
         const reqObj = res?.request || instantRequest;
         setInstantRequest(null);
-        showToast('No human accepted within 10s — deploying Tactical AI Bot!', 'info');
+        showToast('No opponent accepted in 10 seconds. Starting a bot match.', 'info');
         setActiveMatch({
           matchId: reqObj.matchId || `match-bot-${Date.now()}`,
           gameType: reqObj.gameType || selectedGame,
@@ -193,7 +193,7 @@ export const PvPPanel: React.FC<PvPPanelProps> = ({
   }, [instantRequest, selectedGame, wager, showToast]);
 
   const handleStartInstantMatch = async () => {
-    if (currentUser.balance < wager) {
+    if (profile.balance < wager) {
       showToast('Insufficient wallet balance for this wager.', 'error');
       return;
     }
@@ -210,7 +210,7 @@ export const PvPPanel: React.FC<PvPPanelProps> = ({
     };
     setInstantCountdown(10);
     setInstantRequest(req);
-    showToast('Instant Match broadcast live! Waiting up to 10s for a player before Bot fallback.', 'info');
+    showToast('Waiting up to 10 seconds for an opponent.', 'info');
   };
 
   const handleAcceptOpenInstant = async (reqItem: any) => {
@@ -293,7 +293,7 @@ export const PvPPanel: React.FC<PvPPanelProps> = ({
       showToast(res.error, 'error');
       return;
     }
-    showToast('Challenge posted to the global board! Contenders can now send requests.', 'success');
+    showToast('Challenge posted. Players can now request to join.', 'success');
     refreshSocialState();
   };
 
@@ -304,7 +304,7 @@ export const PvPPanel: React.FC<PvPPanelProps> = ({
       showToast(res.error, 'error');
       return;
     }
-    showToast(`Challenge request sent to ${creatorName}! Waiting for poster agreement.`, 'success');
+    showToast(`Challenge request sent to ${creatorName}.`, 'success');
     refreshSocialState();
   };
 
@@ -387,7 +387,7 @@ export const PvPPanel: React.FC<PvPPanelProps> = ({
     const multiplier = fairPlayData?.profile?.permissions?.xpMultiplier ?? 1.0;
     const adjustedPrize = Math.round(prize * multiplier);
     if (didWin) {
-      setCurrentUser((prev) => (prev ? { ...prev, balance: prev.balance + adjustedPrize } : null));
+      onBalanceChange(adjustedPrize);
       showToast(
         `Victory vs ${activeMatch.opponentName}! +$${adjustedPrize} (${multiplier}x Merit Multiplier) credited.`,
         'success'
@@ -482,7 +482,7 @@ export const PvPPanel: React.FC<PvPPanelProps> = ({
             {activeMatch.gameType === 'MECHA_STRIKE' && (
               <div className="flex-1 flex flex-col min-h-0 bg-zinc-950 rounded-2xl border border-white/10 p-1.5 sm:p-4">
                 <EncartoArena
-                  playerName={currentUser.username}
+                  playerName={profile.name}
                   initialOnline={!activeMatch.isBot}
                   initialMode="BOT_DUEL"
                   initialDifficulty="HARD"
@@ -1016,8 +1016,8 @@ export const PvPPanel: React.FC<PvPPanelProps> = ({
                 const creatorId = chal.creatorUserId || chal.creatorId;
                 const creatorName = chal.creatorUsername || chal.creatorName || 'Challenger';
                 const creatorAvatar = chal.creatorAvatarUrl || chal.creatorAvatar;
-                const isMyChallenge = creatorId === currentUser.id || chal.id?.startsWith('chal-') && !chal.id?.startsWith('chal-seed-');
-                const myApplication = chal.applicants?.find((a: any) => (a.applicantUserId || a.userId) === currentUser.id);
+                const isMyChallenge = creatorId === profile.id || chal.id?.startsWith('chal-') && !chal.id?.startsWith('chal-seed-');
+                const myApplication = chal.applicants?.find((a: any) => (a.applicantUserId || a.userId) === profile.id);
 
                 return (
                   <div

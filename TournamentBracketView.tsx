@@ -17,7 +17,7 @@ interface BracketNodeProps {
 }
 
 export const TournamentBracketView: React.FC<{ tournamentName?: string }> = ({ 
-  tournamentName = 'Chrono Clash: Neon Masters Grand Cup' 
+  tournamentName = 'Sample knockout bracket'
 }) => {
   // Bracket matches state
   const [qf1Winner, setQf1Winner] = useState<string>('Team Aurora');
@@ -87,13 +87,13 @@ export const TournamentBracketView: React.FC<{ tournamentName?: string }> = ({
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-2xl bg-[#0b0b2b]/80 border border-purple-500/30">
         <div>
           <span className="text-[10px] font-black uppercase tracking-widest text-cyan-300 flex items-center gap-1.5">
-            <Shield size={12} /> Interactive Knockout Bracket
+            <Shield size={12} /> Bracket demo
           </span>
           <h3 className="font-heading text-lg sm:text-xl text-white uppercase tracking-tight mt-0.5">
             {tournamentName}
           </h3>
           <p className="text-xs text-[#a5b4fc] font-normal">
-            Click on team contenders to advance them — watch the connecting line draw in real-time!
+            Choose a team to advance it to the next round.
           </p>
         </div>
 

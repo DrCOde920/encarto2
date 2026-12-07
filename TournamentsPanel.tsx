@@ -20,7 +20,6 @@ import {
   Swords
 } from 'lucide-react';
 import { Tournament, Ticket, PlayerProfile } from './types.ts';
-import { GlowingPrizePool } from './GlowingPrizePool.tsx';
 import { TournamentBracketView } from './TournamentBracketView.tsx';
 
 interface TournamentsPanelProps {
@@ -34,7 +33,7 @@ export const TournamentsPanel: React.FC<TournamentsPanelProps> = ({ tournaments,
   const [successTicket, setSuccessTicket] = useState<Ticket | null>(null);
   const [viewingTournament, setViewingTournament] = useState<Tournament | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'upcoming' | 'enrolled'>('all');
+  const [filterStatus, setFilterStatus] = useState<'all' | 'active' | 'upcoming' | 'enrolled' | 'completed'>('all');
   const [activeTab, setActiveTab] = useState<'tournaments' | 'bracket'>('tournaments');
 
   const handleRegister = (t: Tournament) => {
@@ -60,6 +59,7 @@ export const TournamentsPanel: React.FC<TournamentsPanelProps> = ({ tournaments,
     if (!matchesSearch) return false;
     if (filterStatus === 'active') return t.status === 'active';
     if (filterStatus === 'upcoming') return t.status === 'upcoming';
+    if (filterStatus === 'completed') return t.status === 'completed';
     if (filterStatus === 'enrolled') return isRegistered(t.name);
     return true;
   });
@@ -74,8 +74,8 @@ export const TournamentsPanel: React.FC<TournamentsPanelProps> = ({ tournaments,
               <CheckCircle2 size={36} />
             </div>
             <div>
-              <h3 className="font-heading text-2xl text-white uppercase tracking-tight">Arena Pass Secured</h3>
-              <p className="text-[#a5b4fc] text-xs font-medium mt-1">Your cryptographic match clearance is verified</p>
+              <h3 className="font-heading text-2xl text-white uppercase tracking-tight">Arena Registered</h3>
+              <p className="text-[#a5b4fc] text-xs font-medium mt-1">Find your ticket in Passes.</p>
             </div>
             
             <div className="p-6 bg-white rounded-2xl shadow-inner mx-auto max-w-[220px]">
@@ -123,11 +123,10 @@ export const TournamentsPanel: React.FC<TournamentsPanelProps> = ({ tournaments,
             <div className="flex-grow overflow-y-auto custom-scrollbar p-5 sm:p-8 space-y-8">
               {/* Prize Pool with count-up animation inside modal */}
               <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-purple-950/40 to-blue-950/40 border border-purple-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                <GlowingPrizePool 
-                  amount={viewingTournament.entryFee * 100 || 5000} 
-                  label="Verified Match Bounty"
-                  suffix="M3GA ($25,000)" 
-                />
+                <div>
+                  <p className="text-sm text-slate-300">Prize pool</p>
+                  <p className="text-lg font-bold text-cyan-200">{viewingTournament.prize}</p>
+                </div>
                 <div className="flex items-center gap-3">
                   <div className="text-right">
                     <span className="text-[10px] text-[#a5b4fc] font-bold uppercase block">Contenders</span>
@@ -135,29 +134,46 @@ export const TournamentsPanel: React.FC<TournamentsPanelProps> = ({ tournaments,
                       {viewingTournament.registeredPlayers.length} / {viewingTournament.maxPlayers} Filled
                     </span>
                   </div>
-                  {!isRegistered(viewingTournament.name) ? (
+                  {viewingTournament.status === 'completed' ? (
+                    <span className="text-sm text-slate-300">Registration closed</span>
+                  ) : !isRegistered(viewingTournament.name) ? (
                     <button 
                       onClick={() => handleRegister(viewingTournament)}
                       disabled={viewingTournament.registeredPlayers.length >= viewingTournament.maxPlayers}
                       className="py-3 px-6 rounded-xl cyber-btn text-white font-black text-xs uppercase tracking-widest cursor-pointer"
                     >
-                      Enroll Now
+                      Register
                     </button>
                   ) : (
                     <div className="py-2.5 px-4 rounded-xl bg-green-950/80 border border-green-500/50 text-green-300 text-xs font-bold uppercase flex items-center gap-1.5">
-                      <CheckCircle2 size={14} /> Pass Secured
+                      <CheckCircle2 size={14} /> Registered
                     </div>
                   )}
                 </div>
               </div>
 
               {/* Tournament Knockout Bracket Component */}
-              <TournamentBracketView tournamentName={viewingTournament.name} />
+              <section aria-label="Tournament matches">
+                <h4 className="mb-3 text-sm font-bold text-white">Bracket</h4>
+                {viewingTournament.bracket?.length ? (
+                  <ul className="space-y-2">
+                    {viewingTournament.bracket.map(match => (
+                      <li key={match.id} className="rounded-lg border border-white/10 p-3 text-sm">
+                        <p className="text-slate-300">{match.round}</p>
+                        <p className="font-semibold text-white">{match.teamA} vs {match.teamB}</p>
+                        {match.scoreA !== undefined && match.scoreB !== undefined && (
+                          <p className="text-cyan-200">{match.scoreA}–{match.scoreB}</p>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                ) : <p className="text-sm text-slate-300">No bracket available.</p>}
+              </section>
 
               {/* Rules of Engagement */}
               <div className="p-5 rounded-2xl bg-[#0b0b2b]/70 border border-purple-500/20 space-y-2">
                 <h4 className="text-xs font-black text-purple-300 uppercase tracking-wider flex items-center gap-2">
-                  <Shield size={14} className="text-cyan-400" /> Rules & Tournament Regulations
+                  <Shield size={14} className="text-cyan-400" /> Tournament rules
                 </h4>
                 <p className="text-[#a5b4fc] font-medium leading-relaxed whitespace-pre-line text-xs">
                   {viewingTournament.rules}
@@ -168,30 +184,18 @@ export const TournamentsPanel: React.FC<TournamentsPanelProps> = ({ tournaments,
         </div>
       )}
 
-      {/* Hero Banner with Large Glowing Prize Pool & View Switcher */}
+      {/* Event list and bracket demo */}
       <div className="cyber-card p-4 sm:p-8 rounded-[24px] relative overflow-hidden">
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center justify-between gap-6 sm:gap-8">
           <div className="space-y-3.5 sm:space-y-4 max-w-xl min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 sm:px-3 py-1 rounded-full bg-purple-950/80 border border-purple-500/40 text-[9px] sm:text-[10px] font-black uppercase tracking-widest text-purple-200 flex items-center gap-1.5 shadow-[0_0_12px_rgba(168,85,247,0.4)]">
-                <Sparkles size={12} className="text-cyan-300" /> PRO LEAGUE CIRCUIT
-              </span>
-              <span className="text-[10px] font-mono text-cyan-300/90 uppercase tracking-widest">Season 5 Playoffs</span>
-            </div>
+            <h1 className="text-3xl font-bold text-white sm:text-4xl">Tournaments</h1>
+            <p className="text-sm leading-6 text-slate-300">Browse events and view brackets.</p>
 
-            <h1 className="font-heading text-2xl sm:text-5xl text-white uppercase tracking-tight">
-              CYBER <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-400 via-fuchsia-300 to-cyan-300 text-glow-purple">TOURNAMENTS</span>
-            </h1>
-
-            <p className="text-xs sm:text-sm text-[#a5b4fc] font-normal leading-relaxed">
-              Enter official sanctioned brackets, track live match node advancements with glowing drawing paths, and secure your arena pass to the grand championship.
-            </p>
-
-            {/* TAB VIEW SWITCHER: Tournament Cards vs Knockout Bracket */}
+            {/* TAB VIEW SWITCHER: Event list vs Knockout Bracket */}
             <div className="flex items-center gap-2 sm:gap-3 pt-1 sm:pt-2">
               <button
                 type="button"
-                onClick={() => setActiveTab('tournaments')}
+                onClick={() => setActiveTab('tournaments')} aria-pressed={activeTab === 'tournaments'}
                 className={`flex-1 sm:flex-initial justify-center py-2.5 px-3 sm:px-5 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 sm:gap-2 cursor-pointer ${
                   activeTab === 'tournaments'
                     ? 'cyber-btn shadow-[0_0_20px_rgba(168,85,247,0.5)] text-white'
@@ -199,12 +203,12 @@ export const TournamentsPanel: React.FC<TournamentsPanelProps> = ({ tournaments,
                 }`}
               >
                 <Layers size={14} className="shrink-0" />
-                <span>Tournament Cards</span>
+                <span>Event list</span>
               </button>
 
               <button
                 type="button"
-                onClick={() => setActiveTab('bracket')}
+                onClick={() => setActiveTab('bracket')} aria-pressed={activeTab === 'bracket'}
                 className={`flex-1 sm:flex-initial justify-center py-2.5 px-3 sm:px-5 rounded-xl text-[10px] sm:text-xs font-black uppercase tracking-wider transition-all flex items-center gap-1.5 sm:gap-2 cursor-pointer ${
                   activeTab === 'bracket'
                     ? 'cyber-btn shadow-[0_0_20px_rgba(168,85,247,0.5)] text-white'
@@ -212,26 +216,11 @@ export const TournamentsPanel: React.FC<TournamentsPanelProps> = ({ tournaments,
                 }`}
               >
                 <Swords size={14} className="shrink-0" />
-                <span>Live Bracket Tree</span>
+                <span>Bracket demo</span>
               </button>
             </div>
           </div>
 
-          {/* LARGE GLOWING PRIZE POOL (Count-up with IntersectionObserver) */}
-          <div className="p-4 sm:p-6 rounded-2xl bg-[#07051a]/90 border border-purple-500/40 shadow-[0_0_35px_rgba(168,85,247,0.25)] w-full lg:w-auto sm:min-w-[280px]">
-            <GlowingPrizePool 
-              amount={125000} 
-              prefix=""
-              suffix="M3GA" 
-              label="Active Season Total Prize Pool" 
-            />
-            <div className="pt-3 mt-3 border-t border-purple-500/20 flex items-center justify-between text-xs text-[#a5b4fc]">
-              <span className="font-mono">Est. USD: $625,000</span>
-              <span className="text-green-400 font-bold uppercase flex items-center gap-1">
-                <span className="w-2 h-2 rounded-full bg-green-400 live-dot-pulse" /> 4 Cups Active
-              </span>
-            </div>
-          </div>
         </div>
       </div>
 
@@ -248,15 +237,16 @@ export const TournamentsPanel: React.FC<TournamentsPanelProps> = ({ tournaments,
           {/* Filter Bar & Search */}
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
             <div className="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-0 custom-scrollbar">
-              {[
-                { id: 'all', label: 'All Tournaments' },
+              {([
+                { id: 'all', label: 'All' },
+                { id: 'completed', label: 'Past' },
                 { id: 'active', label: 'Live Now 🔴' },
                 { id: 'upcoming', label: 'Upcoming' },
                 { id: 'enrolled', label: `My Passes (${tickets.length})` }
-              ].map(f => (
+              ] as const).map(f => (
                 <button
                   key={f.id}
-                  onClick={() => setFilterStatus(f.id as any)}
+                  onClick={() => setFilterStatus(f.id)} aria-pressed={filterStatus === f.id}
                   className={`px-4 py-2 rounded-xl text-xs font-black uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
                     filterStatus === f.id
                       ? 'bg-gradient-to-r from-purple-600 to-blue-600 text-white border border-purple-300 shadow-[0_0_16px_rgba(168,85,247,0.5)]'
@@ -272,7 +262,7 @@ export const TournamentsPanel: React.FC<TournamentsPanelProps> = ({ tournaments,
               <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-purple-400" />
               <input
                 type="text"
-                placeholder="Search tournaments..."
+                aria-label="Search tournaments" placeholder="Search tournaments"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="w-full bg-[#0b0b2b]/80 border border-purple-500/30 rounded-xl py-2 pl-10 pr-4 text-xs text-white placeholder-purple-400/50 focus:border-purple-300 focus:outline-none"
@@ -280,7 +270,10 @@ export const TournamentsPanel: React.FC<TournamentsPanelProps> = ({ tournaments,
             </div>
           </div>
 
-          {/* Tournaments Grid Cards */}
+          {filteredTournaments.length === 0 && (
+            <p role="status" className="rounded-xl border border-white/10 p-6 text-center text-slate-300">No tournaments match these filters.</p>
+          )}
+          {/* Tournament cards */}
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredTournaments.map(t => {
               const registered = isRegistered(t.name);
@@ -317,7 +310,7 @@ export const TournamentsPanel: React.FC<TournamentsPanelProps> = ({ tournaments,
                           : 'bg-black/70 text-purple-300 border-purple-500/30'
                       }`}>
                         {t.status === 'active' && <span className="w-2 h-2 rounded-full bg-rose-500 live-dot-pulse" />}
-                        {t.status === 'active' ? 'LIVE NOW' : registered ? 'PASS SECURED ✓' : t.status.toUpperCase()}
+                        {t.status === 'active' ? 'LIVE NOW' : registered ? 'REGISTERED' : t.status.toUpperCase()}
                       </span>
 
                       <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-full text-[8px] sm:text-[9px] font-black uppercase tracking-wider bg-black/75 text-cyan-300 border border-purple-500/40 truncate max-w-[48%]">
@@ -378,19 +371,21 @@ export const TournamentsPanel: React.FC<TournamentsPanelProps> = ({ tournaments,
 
                       <button
                         onClick={() => handleRegister(t)}
-                        disabled={registered || isFull}
+                        disabled={registered || isFull || t.status === 'completed'}
                         className={`py-2.5 px-2.5 rounded-xl text-[10px] font-black uppercase tracking-wider transition-all flex items-center justify-center gap-1 cursor-pointer min-h-[42px] ${
                           registered
                             ? 'bg-green-950/80 border border-green-500/40 text-green-300 cursor-default'
-                            : isFull
+                            : isFull || t.status === 'completed'
                             ? 'bg-rose-950/40 border border-rose-500/30 text-rose-400 cursor-not-allowed opacity-60'
                             : 'cyber-btn text-white shadow-[0_0_15px_rgba(168,85,247,0.4)]'
                         }`}
                       >
-                        {registered ? (
-                          <><span>Pass Secured</span> <CheckCircle2 size={12} className="shrink-0" /></>
+                        {t.status === 'completed' ? (
+                          <span>Registration closed</span>
+                        ) : registered ? (
+                          <><span>Registered</span> <CheckCircle2 size={12} className="shrink-0" /></>
                         ) : isFull ? (
-                          <span>Arena Full</span>
+                          <span>Full</span>
                         ) : (
                           <><span>Register</span> <Zap size={12} className="text-cyan-200 shrink-0" /></>
                         )}

@@ -75,7 +75,7 @@ const OrganizerPanel: React.FC<OrganizerPanelProps> = ({ profile }) => {
       {/* Header */}
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-8 border-b border-white/5 pb-8">
         <div>
-          <h2 className="anime-title text-5xl text-white uppercase tracking-tight">Command Center</h2>
+          <h2 className="anime-title text-5xl text-white uppercase tracking-tight">Organizer dashboard</h2>
           <p className="text-gray-500 text-[10px] font-black uppercase tracking-[0.2em] mt-1 flex items-center gap-2">
             <ShieldCheck size={12} className="text-primary" /> ENCARTO CERTIFIED ORGANIZER: {profile.name}
           </p>
@@ -131,7 +131,7 @@ const OrganizerPanel: React.FC<OrganizerPanelProps> = ({ profile }) => {
               </div>
               <div className="mt-8 flex gap-4">
                 <button onClick={() => setIsCreating(false)} className="flex-1 py-4 text-[10px] font-black text-gray-500 uppercase">Scrap Build</button>
-                <button onClick={handleCreate} className="flex-1 py-4 bg-orange-600 text-white rounded-2xl font-black text-[10px] uppercase shadow-lg shadow-orange-600/20">Finalize Transmission</button>
+                <button onClick={handleCreate} className="flex-1 py-4 bg-orange-600 text-white rounded-2xl font-black text-[10px] uppercase shadow-lg shadow-orange-600/20">Create tournament</button>
               </div>
             </div>
           )}
@@ -191,7 +191,7 @@ const OrganizerPanel: React.FC<OrganizerPanelProps> = ({ profile }) => {
           </div>
 
           <div className="glass-panel p-8 rounded-[2.5rem] border border-white/10">
-            <h4 className="text-sm font-black text-white uppercase tracking-widest mb-6">Support Terminal</h4>
+            <h4 className="text-sm font-black text-white uppercase tracking-widest mb-6">Organizer support</h4>
             <div className="space-y-4">
               <button className="w-full p-4 bg-white/5 border border-white/5 rounded-2xl text-[10px] font-black text-gray-400 uppercase text-left hover:text-white hover:border-orange-600/40 transition-all flex items-center justify-between group">
                 Dispute Logs <ChevronRight size={14} className="group-hover:translate-x-1 transition-transform" />

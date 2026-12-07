@@ -75,27 +75,7 @@ const LobbyPanel: React.FC<LobbyPanelProps> = ({
 
   return (
     <div className="max-w-7xl mx-auto space-y-8 sm:space-y-12 animate-in fade-in duration-500 pb-28 px-1 sm:px-2 relative z-10">
-      {/* Motto Section with Neon Accents */}
-      <div className="text-center py-2 sm:py-5 px-2">
-        <div className="inline-block relative max-w-full">
-          <h2 
-            style={{ 
-              fontFamily: 'Outfit, sans-serif', 
-              color: '#f5f3ff', 
-              textDecoration: 'underline', 
-              textDecorationColor: '#38bdf8',
-              textUnderlineOffset: '6px',
-              textDecorationThickness: '2px'
-            }} 
-            className="text-xl sm:text-3xl md:text-4xl font-black italic uppercase leading-tight drop-shadow-[0_0_22px_rgba(168,85,247,0.45)] tracking-wide break-words"
-          >
-            "tell the world that i am here"
-          </h2>
-          <div className="absolute -top-3 -right-4 sm:-right-6 text-cyan-300 animate-bounce">
-            <Zap size={16} className="fill-cyan-300 drop-shadow-[0_0_10px_rgba(56,189,248,0.8)]" />
-          </div>
-        </div>
-      </div>
+      <h1 className="text-3xl font-bold text-white sm:text-4xl">Lobby</h1>
 
       {/* Profile Card with Glowing Light Purple Aura */}
       <div className="glass-panel p-4 sm:p-8 md:p-10 rounded-3xl sm:rounded-[2.5rem] border-2 border-purple-400/50 flex flex-col md:flex-row items-center gap-5 sm:gap-7 md:gap-10 shadow-[0_0_45px_rgba(192,132,252,0.35)] relative overflow-hidden group hover:border-purple-300 transition-all duration-500 bg-gradient-to-r from-[#26124d]/95 via-[#1d0e40]/95 to-[#261048]/95">

@@ -327,7 +327,7 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ profile, myTeam }) => {
                   <div className="w-16 h-16 bg-white/5 rounded-full flex items-center justify-center mx-auto mb-4 border border-white/5">
                     <MessageCircle className="text-gray-800" size={32} />
                   </div>
-                  <p className="text-[10px] font-black text-gray-600 uppercase tracking-widest leading-relaxed">Secure link established. No active transmissions found.</p>
+                  <p className="text-[10px] font-black text-gray-600 uppercase tracking-widest leading-relaxed">No messages yet.</p>
                 </div>
               )}
             </div>
@@ -366,7 +366,7 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ profile, myTeam }) => {
                 <Search className="absolute left-3 md:left-4 top-1/2 -translate-y-1/2 text-gray-600" size={14} />
                 <input 
                   type="text" 
-                  placeholder="Find transmission..." 
+                  placeholder="Search messages"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="bg-white/5 border border-white/10 rounded-full py-2 pl-10 pr-4 text-[10px] font-bold text-white focus:outline-none focus:ring-2 focus:ring-primary/40 transition-all w-full md:w-40 lg:w-56"
@@ -392,11 +392,11 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ profile, myTeam }) => {
                 <div className="w-24 h-24 bg-white/5 rounded-[2.5rem] flex items-center justify-center border border-white/5 mb-6 text-gray-700">
                   <ShieldCheck size={48} className="opacity-20" />
                 </div>
-                <p className="text-[10px] font-black text-gray-600 uppercase tracking-[0.4em]">Initialize handshake protocol to begin decryption</p>
+                <p className="text-[10px] font-black text-gray-600 uppercase tracking-[0.4em]">Select a conversation to view messages.</p>
               </div>
             ) : filteredMessages.length === 0 ? (
               <div className="h-full flex flex-col items-center justify-center text-center text-gray-700">
-                <p className="text-[10px] font-black uppercase tracking-widest animate-pulse">Awaiting incoming signal...</p>
+                <p className="text-[10px] font-black uppercase tracking-widest animate-pulse">Loading messages…</p>
               </div>
             ) : (
               filteredMessages.map((msg) => (
@@ -519,7 +519,7 @@ const ChatPanel: React.FC<ChatPanelProps> = ({ profile, myTeam }) => {
               <div className="flex-grow relative">
                 <input 
                   type="text" 
-                  placeholder={activeTab === 'team' && !myTeam ? "CHANNEL LOCKED" : "Transmit signal..."} 
+                  placeholder={activeTab === 'team' && !myTeam ? "Join a team to use team chat" : "Write a message"}
                   value={inputText}
                   disabled={(activeTab === 'team' && !myTeam) || (activeTab === 'dm' && !selectedDmUser)}
                   onChange={(e) => setInputText(e.target.value)}

@@ -46,7 +46,7 @@ const BlogPanel: React.FC<BlogPanelProps> = ({ posts }) => {
       {/* Header Section */}
       <header className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 sm:gap-8">
         <div>
-          <h2 className="anime-title text-3xl sm:text-6xl text-white uppercase tracking-tight">The Signal</h2>
+          <h2 className="anime-title text-3xl sm:text-6xl text-white uppercase tracking-tight">News</h2>
           <p className="text-gray-500 text-[10px] font-black uppercase tracking-[0.2em] sm:tracking-[0.3em] mt-1 flex items-center gap-2">
             <Newspaper size={14} className="text-primary" /> Transmissions from the Global Hub
           </p>
@@ -55,7 +55,7 @@ const BlogPanel: React.FC<BlogPanelProps> = ({ posts }) => {
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-600 group-focus-within:text-primary transition-colors" size={18} />
           <input 
             type="text" 
-            placeholder="Search Transmissions..." 
+            placeholder="Search articles"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="w-full bg-white/5 border border-white/10 rounded-2xl py-3.5 sm:py-4 pl-12 pr-6 text-xs sm:text-sm font-bold text-white focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all"
@@ -139,7 +139,7 @@ const BlogPanel: React.FC<BlogPanelProps> = ({ posts }) => {
           </div>
           <div>
             <h5 className="text-lg font-black text-white uppercase tracking-tight">Support The Signal</h5>
-            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest leading-relaxed mt-2">Get ad-free transmissions and exclusive blog emotes by joining the Inner Circle.</p>
+            <p className="text-[10px] font-bold text-gray-500 uppercase tracking-widest leading-relaxed mt-2">Inner Circle members get ad-free articles and exclusive emotes.</p>
           </div>
           <button className="w-full py-4 border border-primary/40 text-primary rounded-2xl font-black text-[10px] uppercase tracking-[0.2em] hover:bg-primary hover:text-white transition-all">Become a Patron</button>
         </div>
@@ -164,7 +164,7 @@ const BlogPanel: React.FC<BlogPanelProps> = ({ posts }) => {
           <div className="bg-white/5 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6">
             <Search size={40} className="text-gray-800" />
           </div>
-          <p className="text-gray-600 font-black uppercase text-xs tracking-[0.4em]">No signal found for: "{searchQuery}"</p>
+          <p className="text-gray-600 font-black uppercase text-xs tracking-[0.4em]">No articles match "{searchQuery}"</p>
         </div>
       )}
     </div>

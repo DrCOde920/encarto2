@@ -114,7 +114,7 @@ const TeamsPanel: React.FC<TeamsPanelProps> = ({
         <div className="space-y-12 animate-in fade-in duration-500">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 sm:gap-8">
             <div>
-              <h2 className="anime-title text-3xl sm:text-5xl text-white uppercase tracking-tight">The Squad Hub</h2>
+              <h2 className="anime-title text-3xl sm:text-5xl text-white uppercase tracking-tight">Teams</h2>
               <p className="text-gray-500 text-[10px] font-black uppercase tracking-[0.2em] mt-2">Find a home, recruit teammates, or lead your own legion</p>
             </div>
             <button onClick={() => setIsCreatingTeam(true)} className="w-full md:w-auto justify-center px-6 sm:px-8 py-3.5 sm:py-4 bg-primary text-white rounded-2xl font-black text-[10px] uppercase tracking-widest shadow-2xl shadow-primary/20 hover:scale-105 active:scale-95 transition-all flex items-center gap-2">

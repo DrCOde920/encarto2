@@ -222,7 +222,7 @@ const ProfilePanel: React.FC<ProfilePanelProps> = ({
               
               {profileTab === 'identity' && (
                 <div className="space-y-8 animate-in fade-in duration-300">
-                  <h4 className="text-2xl font-black text-white uppercase tracking-widest flex items-center gap-3"><UserCheck className="text-primary" /> Identity Hub</h4>
+                  <h4 className="text-2xl font-black text-white uppercase tracking-widest flex items-center gap-3"><UserCheck className="text-primary" /> Profile</h4>
                   <div className="grid md:grid-cols-2 gap-8">
                     <div className="space-y-2 group">
                       <label className="text-[10px] font-black text-gray-500 uppercase ml-1 flex items-center gap-2">Username <Lock size={10} className="text-red-500" /></label>
@@ -543,7 +543,7 @@ const ProfilePanel: React.FC<ProfilePanelProps> = ({
                         <label className="text-[10px] font-black text-gray-500 uppercase ml-1">New Security Phrase (Password)</label>
                         <input type="password" placeholder="••••••••••••" value={editFields.password} onChange={(e) => setEditFields({...editFields, password: e.target.value})} className="w-full bg-white/5 border border-white/10 rounded-2xl py-5 px-6 text-sm font-bold text-white focus:outline-none focus:ring-4 focus:ring-primary/10 transition-all" />
                       </div>
-                      <p className="text-[9px] text-gray-600 uppercase font-bold italic">Changing your password will re-encrypt your wallet and private transmissions.</p>
+                      <p className="text-[9px] text-gray-600 uppercase font-bold italic">Use a password of at least 8 characters.</p>
                     </div>
                   </div>
                 </div>
@@ -657,7 +657,7 @@ const ProfilePanel: React.FC<ProfilePanelProps> = ({
                        ))}
                        {ownedItems.filter(i => i.type === 'plugin').length === 0 && (
                          <div className="col-span-2 py-8 text-center glass-panel rounded-3xl border-dashed border-white/10">
-                           <p className="text-[10px] font-black text-gray-700 uppercase">No plugins found in transmission</p>
+                           <p className="text-[10px] font-black text-gray-700 uppercase">No plugins equipped.</p>
                          </div>
                        )}
                     </div>

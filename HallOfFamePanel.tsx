@@ -38,7 +38,7 @@ export const HallOfFamePanel: React.FC = () => {
             <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-purple-400" />
             <input
               type="text"
-              placeholder="Search legendary champions..."
+              placeholder="Search winners"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full bg-[#07051a]/90 border border-purple-500/30 rounded-xl py-2.5 pl-10 pr-4 text-xs text-white placeholder-purple-400/50 focus:border-yellow-400 focus:outline-none"

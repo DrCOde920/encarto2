@@ -290,7 +290,7 @@ export const ArmoryVault: React.FC<ArmoryVaultProps> = ({ profile, onPurchase, o
             <Sparkles size={16} />
           </div>
           <div>
-            <p className="text-[9px] font-black uppercase tracking-wider text-slate-500">Vault Balance</p>
+            <p className="text-[9px] font-black uppercase tracking-wider text-slate-500">Balance</p>
             <p className="text-sm font-black font-mono text-white">{profile.balance.toFixed(2)} <span className="text-cyan-300">M3GA</span></p>
           </div>
         </div>
@@ -328,7 +328,7 @@ export const ArmoryVault: React.FC<ArmoryVaultProps> = ({ profile, onPurchase, o
             type="text"
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="Search Armory..."
+            placeholder="Search store"
             className="w-full bg-[#0c0c24] border border-white/10 rounded-xl pl-9 pr-4 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-purple-400"
           />
         </div>

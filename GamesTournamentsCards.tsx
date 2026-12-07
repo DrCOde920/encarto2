@@ -397,7 +397,7 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
                   </span>
                 </h4>
                 <p className="text-[10px] text-zinc-400 font-bold uppercase tracking-widest">
-                  High-stakes prize pools, verified brackets & season access passes
+                  Event schedules, brackets, and entry fees
                 </p>
               </div>
             </div>
@@ -437,7 +437,7 @@ export const GamesTournamentsCards: React.FC<GamesTournamentsCardsProps> = ({
                       }`}>
                         {t.status === 'active' && <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping" />}
                         {t.status === 'upcoming' && <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />}
-                        {t.status === 'active' ? 'LIVE NOW 🔴' : t.status === 'completed' ? 'COMPLETED' : 'REGISTRATION OPEN'}
+                        {t.status === 'active' ? 'LIVE' : t.status === 'completed' ? 'COMPLETED' : 'REGISTRATION OPEN'}
                       </span>
 
                       <span className="px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg text-[8px] sm:text-[9px] font-black uppercase tracking-wider bg-black/75 backdrop-blur-md text-purple-300 border border-purple-500/30 truncate max-w-[48%]">
